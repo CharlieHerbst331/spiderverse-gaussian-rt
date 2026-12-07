@@ -314,9 +314,6 @@ fn evalVolSurfaceShadow(
     let dirB = select(normalize(vec3<f32>(0.45, 0.78, 0.42)), normalize(vec3<f32>(-0.32, 0.80, 0.50)), u.styleFlags.z == 6u || vibeBVol == 2u);
     lightCenter = p + dirB * 12.0;
     lightRadius = 0.55;
-  } else if (u.styleFlags.z == 5u) {
-    lightCenter = p + normalize(vec3<f32>(0.32, 0.84, -0.44)) * 16.0;
-    lightRadius = 0.75;
   }
   let toLightCenter = lightCenter - p;
   let centerDist = length(toLightCenter);
@@ -521,18 +518,6 @@ fn skyColor(rd: vec3<f32>) -> vec3<f32> {
     var col = mix(mH, mZ, pow(clamp(rd.y, 0.0, 1.0), 0.75));
     let toLight = normalize(u.lightPos.xyz - u.camPos.xyz);
     col += u.lightColor.rgb * (0.07 * pow(max(dot(rd, toLight), 0.0), 18.0));
-    return col;
-  }
-  if (u.styleFlags.z == 5u) {
-    // Scene 6: Crytek Sponza Atrium — warm golden-amber Renaissance twilight skylight
-    let nH = vec3<f32>(0.34, 0.22, 0.20);
-    let nZ = vec3<f32>(0.055, 0.095, 0.22);
-    var col = mix(nH, nZ, pow(clamp(rd.y, 0.0, 1.0), 0.70));
-    if (rd.y < 0.0) {
-      col = mix(nH, vec3<f32>(0.035, 0.032, 0.055), clamp(-rd.y * 2.5, 0.0, 1.0));
-    }
-    let sunD = normalize(vec3<f32>(0.32, 0.84, -0.44));
-    col += u.lightColor.rgb * (0.28 * pow(max(dot(rd, sunD), 0.0), 14.0));
     return col;
   }
   if (u.styleFlags.z == 0u || u.styleFlags.z == 2u) {
@@ -753,9 +738,6 @@ fn shadeVolumetric(
       lDir = normalize(vec3<f32>(0.45, 0.78, 0.42));
       lightIrrad = vec3<f32>(1.0, 0.86, 0.62) * 3.1;
     }
-  } else if (u.styleFlags.z == 5u) {
-    lDir = normalize(vec3<f32>(0.32, 0.84, -0.44));
-    lightIrrad = u.lightColor.rgb * (u.lightColor.w * 0.85);
   } else {
     let toLight = u.lightPos.xyz - p;
     let dist2 = max(1.0, dot(toLight, toLight));

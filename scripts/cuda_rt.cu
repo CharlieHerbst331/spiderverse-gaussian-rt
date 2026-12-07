@@ -1191,9 +1191,6 @@ __device__ __forceinline__ float evalAreaShadowSetCuda(
     float3 dB = (u.styleFlags.z == 6u || vibeB == 2u) ? norm3(make3(-0.32f, 0.80f, 0.50f)) : norm3(make3(0.45f, 0.78f, 0.42f));
     lCenter = add3(hitPos, mul3s(dB, 12.0f));
     lRadius = 0.55f;
-  } else if (u.styleFlags.z == 5u) {
-    lCenter = add3(hitPos, mul3s(norm3(make3(0.32f, 0.84f, -0.44f)), 16.0f));
-    lRadius = 0.75f;
   }
   float3 toL = sub3(lCenter, hitPos);
   float3 cDir = mul3s(toL, rsqrtf(fmaxf(1e-12f, dot3(toL, toL))));
@@ -1335,7 +1332,7 @@ __device__ __forceinline__ float3 traceBounceGICuda(
     return mul3s(gAlb, g.albedoEmissive.w * (1.25f / (1.0f + 0.14f * bestT * bestT)));
   }
   float3 bp = add3(ro, mul3s(rd, bestT));
-  float3 lDir = (u.styleFlags.z == 5u) ? norm3(make3(0.32f, 0.84f, -0.44f)) : norm3(sub3(make3(u.lightPos.x, u.lightPos.y, u.lightPos.z), bp));
+  float3 lDir = norm3(sub3(make3(u.lightPos.x, u.lightPos.y, u.lightPos.z), bp));
   float3 r0, r1, r2;
   basisFromQuat(g.quat, r0, r1, r2);
   float3 gN = r2;
@@ -1392,7 +1389,7 @@ __device__ __forceinline__ float3 evalSkyAndOrbCuda(const Uniforms& u, float3 ro
     return add3(sky, mul3s(make3(u.lightColor.x, u.lightColor.y, u.lightColor.z), 0.09f * powf(fmaxf(dot3(rd, toSun), 0.0f), 16.0f)));
   }
 
-  if (u.styleFlags.z != 3u && u.styleFlags.z != 5u && (u.renderParams.w & OPT_SHOW_LIGHT) != 0u) {
+  if (u.styleFlags.z != 3u && u.styleFlags.z != 4u && u.styleFlags.z != 6u && (u.renderParams.w & OPT_SHOW_LIGHT) != 0u) {
     float lRad = fmaxf(0.03f, u.lightPos.w);
     float3 oc = sub3(ro, make3(u.lightPos.x, u.lightPos.y, u.lightPos.z));
     float lb = dot3(oc, rd), lc = dot3(oc, oc) - lRad * lRad;
@@ -1417,14 +1414,6 @@ __device__ __forceinline__ float3 evalSkyAndOrbCuda(const Uniforms& u, float3 ro
     float3 sky = mix3(make3(0.015f, 0.018f, 0.042f), make3(0.004f, 0.006f, 0.015f), powf(clampf(rd.y, 0.0f, 1.0f), 0.75f));
     float3 toSun = norm3(sub3(make3(u.lightPos.x, u.lightPos.y, u.lightPos.z), make3(u.camPos.x, u.camPos.y, u.camPos.z)));
     return add3(sky, mul3s(make3(u.lightColor.x, u.lightColor.y, u.lightColor.z), 0.07f * powf(fmaxf(dot3(rd, toSun), 0.0f), 18.0f)));
-  }
-  if (u.styleFlags.z == 5u) {
-    float3 sky = mix3(make3(0.34f, 0.22f, 0.20f), make3(0.055f, 0.095f, 0.22f), powf(clampf(rd.y, 0.0f, 1.0f), 0.70f));
-    if (rd.y < 0.0f) {
-      sky = mix3(make3(0.34f, 0.22f, 0.20f), make3(0.035f, 0.032f, 0.055f), clampf(-rd.y * 2.5f, 0.0f, 1.0f));
-    }
-    float3 sunD = norm3(make3(0.32f, 0.84f, -0.44f));
-    return add3(sky, mul3s(make3(u.lightColor.x, u.lightColor.y, u.lightColor.z), 0.28f * powf(fmaxf(dot3(rd, sunD), 0.0f), 14.0f)));
   }
   bool isAlley = u.styleFlags.z == 0u;
   float3 horizon = vibeId == 1u ? make3(0.045f, 0.092f, 0.125f) : (isAlley ? make3(0.055f, 0.052f, 0.145f) : (u.styleFlags.z == 2u ? make3(0.055f, 0.068f, 0.145f) : make3(0.075f, 0.105f, 0.185f)));
@@ -1466,9 +1455,6 @@ __device__ __forceinline__ float3 shadeSurfaceResolvedCuda(
       lDir = norm3(make3(0.45f, 0.78f, 0.42f));
       lIrrad = make3(3.1f, 3.1f * 0.86f, 3.1f * 0.62f);
     }
-  } else if (u.styleFlags.z == 5u) {
-    lDir = norm3(make3(0.32f, 0.84f, -0.44f));
-    lIrrad = mul3s(make3(u.lightColor.x, u.lightColor.y, u.lightColor.z), u.lightColor.w * 0.85f);
   } else {
     float3 lVec = sub3(make3(u.lightPos.x, u.lightPos.y, u.lightPos.z), hitPos);
     float d2 = fmaxf(1.0f, dot3(lVec, lVec));
@@ -1645,13 +1631,11 @@ __device__ __forceinline__ float3 shadeSurfaceResolvedCuda(
   float invSum = 1.0f / fmaxf(1e-5f, ax + ay + az);
   float3 triW = make3(ax * invSum, ay * invSum, az * invSum);
 
-  bool isSponza = u.styleFlags.z == 5u;
   bool isMid = u.styleFlags.z == 3u && !isWorldB;
   float3 toLP = sub3(make3(u.lightPos.x, u.lightPos.y, u.lightPos.z), hitPos);
   float keyFalloff = isMid ? (1.0f / (1.0f + 0.14f * dot3(toLP, toLP))) : 1.0f;
   float neonLum = clampf(fmaxf(dot3(neon1Col, make3(0.35f, 0.35f, 0.35f)), dot3(neon2Col, make3(0.35f, 0.35f, 0.35f))), 0.0f, 0.65f);
-  float sponzaHemi = (isSponza && vibeId != 2u) ? (0.14f + 0.12f * (0.5f + 0.5f * n.y)) : 0.0f;
-  float rawLit = clampf(ndotl * keyFalloff * (0.28f + 0.72f * vis) + (isMid ? 0.58f : 0.45f) * neonLum + sponzaHemi, 0.0f, 1.0f);
+  float rawLit = clampf(ndotl * keyFalloff * (0.28f + 0.72f * vis) + (isMid ? 0.58f : 0.45f) * neonLum, 0.0f, 1.0f);
   float giMag = clampf(fmaxf(giBounce.x, fmaxf(giBounce.y, giBounce.z)), 0.0f, 1.5f);
 
   float3 baseAlb = albedo;
@@ -1703,7 +1687,7 @@ __device__ __forceinline__ float3 shadeSurfaceResolvedCuda(
       float floorB = isMid ? 0.03f : 0.06f;
       float stepped = floorB + 0.20f * b1 + 0.34f * b2 + (1.0f - floorB - 0.54f) * b3;
       float3 indT = isMid ? make3(0.022f, 0.020f, 0.075f) : make3(u.indigoShadow.x, u.indigoShadow.y, u.indigoShadow.z);
-      float3 indigoShadow = mix3(mul3s(baseAlb, isMid ? 0.16f : 0.22f), indT, isMid ? 0.72f : (isSponza ? 0.28f : 0.62f));
+      float3 indigoShadow = mix3(mul3s(baseAlb, isMid ? 0.16f : 0.22f), indT, isMid ? 0.72f : 0.62f);
       float3 warmLit = mul3(baseAlb, mix3(make3(0.92f, 0.94f, 1.04f), mul3s(make3(u.lightColor.x, u.lightColor.y, u.lightColor.z), 1.15f), b2));
       col = add3(mix3(indigoShadow, warmLit, stepped), mul3s(add3(neon1Col, neon2Col), isMid ? 0.55f : 0.85f));
     }
@@ -1728,7 +1712,7 @@ __device__ __forceinline__ float3 shadeSurfaceResolvedCuda(
     float penMax = (vibeId == 2u) ? 0.86f : 0.76f;
     float penMask = smoothstepf(penMax, 0.34f, shadowMetric) * (1.0f - smoothstepf(0.0f, 0.45f, neonLum));
     float umbMask = smoothstepf(0.26f, 0.06f, shadowMetric) * (1.0f - smoothstepf(0.08f, 0.50f, neonLum));
-    float strScale = ((vibeId == 1u) ? 0.42f : ((vibeId == 2u) ? 1.22f : ((vibeId == 3u) ? 0.28f : 1.0f))) * (isSponza ? 0.55f : 1.0f);
+    float strScale = (vibeId == 1u) ? 0.42f : ((vibeId == 2u) ? 1.22f : ((vibeId == 3u) ? 0.28f : 1.0f));
     float hatchInk = clampf((penMask * h1 * 0.78f + umbMask * h2 * 0.72f) * strScale, 0.0f, 0.90f);
     float3 baseInk = vibeId == 1u ? make3(0.045f, 0.068f, 0.088f)
       : (vibeId == 2u ? make3(0.012f, 0.012f, 0.016f)
@@ -1772,9 +1756,8 @@ __device__ __forceinline__ float3 shadeSurfaceResolvedCuda(
 
   float absNdotV = fabsf(dot3(n, v));
   float inkThresh = (vibeId == 2u) ? (u.styleParams.z * 1.28f) : u.styleParams.z;
-  float horizSuppress = (u.styleFlags.z == 5u) ? (1.0f - smoothstepf(0.68f, 0.90f, fabsf(n.y))) : 1.0f;
   if ((mask & STYLE_INK_OUTLINE) != 0u && absNdotV < inkThresh * 1.35f) {
-    float outerC = (1.0f - smoothstepf(inkThresh * 0.52f, inkThresh * 0.92f, absNdotV)) * horizSuppress;
+    float outerC = 1.0f - smoothstepf(inkThresh * 0.52f, inkThresh * 0.92f, absNdotV);
     float3 cCol = vibeId == 1u ? make3(0.05f, 0.04f, 0.07f)
       : (vibeId == 2u ? make3(0.008f, 0.008f, 0.012f)
       : (vibeId == 3u ? mix3(mul3s(baseAlb, 0.28f), make3(0.06f, 0.04f, 0.14f), 0.55f) : make3(0.022f, 0.018f, 0.078f)));
@@ -1782,7 +1765,7 @@ __device__ __forceinline__ float3 shadeSurfaceResolvedCuda(
     if ((mask & STYLE_NEON_RIMS) != 0u && vibeId != 3u) {
       float nDC = dot3(neon1Col, make3(0.333f, 0.333f, 0.333f));
       float nDM = dot3(neon2Col, make3(0.333f, 0.333f, 0.333f));
-      float rimBand = smoothstepf(inkThresh * 0.55f, inkThresh * 0.95f, absNdotV) * (1.0f - smoothstepf(inkThresh * 0.95f, inkThresh * 1.35f, absNdotV)) * horizSuppress;
+      float rimBand = smoothstepf(inkThresh * 0.55f, inkThresh * 0.95f, absNdotV) * (1.0f - smoothstepf(inkThresh * 0.95f, inkThresh * 1.35f, absNdotV));
       float keyRim = smoothstepf(0.18f, 0.65f, ndotl * vis);
       if (vibeId == 1u) {
         float3 arcR = mix3(make3(0.15f, 0.85f, 0.82f), make3(1.0f, 0.72f, 0.35f), keyRim);
@@ -1954,7 +1937,7 @@ __global__ void shadeKernel(
 
   float tLight = 1e20f;
   bool hitLightOrb = false;
-  if (debugMode == 0u && u.styleFlags.z != 3u && u.styleFlags.z != 4u && u.styleFlags.z != 5u && u.styleFlags.z != 6u && (u.renderParams.w & OPT_SHOW_LIGHT) != 0u) {
+  if (debugMode == 0u && u.styleFlags.z != 3u && u.styleFlags.z != 4u && u.styleFlags.z != 6u && (u.renderParams.w & OPT_SHOW_LIGHT) != 0u) {
     float lRad = fmaxf(0.03f, u.lightPos.w);
     float3 oc = sub3(ro, make3(u.lightPos.x, u.lightPos.y, u.lightPos.z));
     float lb = dot3(oc, rd), lc = dot3(oc, oc) - lRad * lRad;
@@ -2333,9 +2316,6 @@ __global__ void volumetricKernel(
                 float3 dB = (u.styleFlags.z == 6u || vibeBV == 2u) ? norm3(make3(-0.32f, 0.80f, 0.50f)) : norm3(make3(0.45f, 0.78f, 0.42f));
                 lc = add3(hitPos, mul3s(dB, 12.0f));
                 lr = 0.55f;
-              } else if (u.styleFlags.z == 5u) {
-                lc = add3(hitPos, mul3s(norm3(make3(0.32f, 0.84f, -0.44f)), 16.0f));
-                lr = 0.75f;
               }
               float3 cDir = norm3(sub3(lc, hitPos));
               float3 targetP = lc;
@@ -2375,9 +2355,6 @@ __global__ void volumetricKernel(
                 lDir = norm3(make3(0.45f, 0.78f, 0.42f));
                 lIrr = make3(3.1f, 3.1f * 0.86f, 3.1f * 0.62f);
               }
-            } else if (u.styleFlags.z == 5u) {
-              lDir = norm3(make3(0.32f, 0.84f, -0.44f));
-              lIrr = mul3s(make3(u.lightColor.x, u.lightColor.y, u.lightColor.z), u.lightColor.w * 0.85f);
             } else {
               float3 toL = sub3(make3(u.lightPos.x, u.lightPos.y, u.lightPos.z), hitPos);
               float d2 = fmaxf(1.0f, dot3(toL, toL));

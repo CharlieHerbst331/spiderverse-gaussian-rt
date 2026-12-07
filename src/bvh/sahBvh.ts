@@ -435,7 +435,7 @@ export function buildGaussianSAHBVH(gaussians: GaussianBufferData): BVHBuildResu
 
     let splitMid = -1;
 
-    if (depth < BALANCED_FALLBACK_DEPTH && count > 24 && longSpan > 2e-6) {
+    if (depth < BALANCED_FALLBACK_DEPTH && count > 48 && longSpan > 2e-6) {
       let bestCost = Infinity;
       let bestAxis = -1;
       let bestBin = -1;
@@ -443,7 +443,7 @@ export function buildGaussianSAHBVH(gaussians: GaussianBufferData): BVHBuildResu
       let bestScale = 0;
       const numBins = count > 768 ? MAX_BINS : SMALL_BINS;
 
-      if (count > 768) {
+      if (count > 1024) {
         for (let axis = 0; axis < 3; axis++) {
           const span = axis === 0 ? extX : axis === 1 ? extY : extZ;
           if (span <= 2e-6) continue;

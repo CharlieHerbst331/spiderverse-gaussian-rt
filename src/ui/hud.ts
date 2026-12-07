@@ -9,7 +9,6 @@ import type {
   VibePresetId,
 } from '../core/renderer.ts';
 import { DENSITY_PRESETS, type DensityPresetId } from '../scenes/gate1ValidationScene.ts';
-import type { ChunkStreamStatus } from '../scenes/worldChunkManager.ts';
 import { benchmarkRowsToCsv, renderBenchmarkSvgChart, type BenchmarkRow } from './exporter.ts';
 
 export type ComputeBackend = 'local' | 'modal';
@@ -84,10 +83,6 @@ export class SpiderVerseHud {
   private activeCamMode: CameraControlMode = 'orbit';
   private presetButtons: HTMLButtonElement[] = [];
 
-  private minimapEl: HTMLElement | null;
-  private minimapCanvas: HTMLCanvasElement | null;
-  private minimapMetaEl: HTMLElement | null;
-  private minimapSubEl: HTMLElement | null;
   private densityButtons = new Map<DensityPresetId, HTMLButtonElement>();
   private debugButtons = new Map<DebugViewMode, HTMLButtonElement>();
   private presetRow!: HTMLDivElement;
@@ -179,10 +174,6 @@ export class SpiderVerseHud {
     this.benchmarkChartWrap = document.getElementById('benchmark-chart-wrap');
     this.benchmarkTableWrap = document.getElementById('benchmark-table-wrap');
     this.benchmarkCsvBtn = document.getElementById('btn-dl-csv') as HTMLButtonElement | null;
-    this.minimapEl = document.getElementById('chunk-minimap');
-    this.minimapCanvas = document.getElementById('minimap-canvas') as HTMLCanvasElement | null;
-    this.minimapMetaEl = document.getElementById('minimap-meta');
-    this.minimapSubEl = document.getElementById('minimap-sub');
 
     this.buildTelemetryPanel();
     this.buildControlsPanel(initialPresets);
@@ -387,10 +378,9 @@ export class SpiderVerseHud {
     styleSec.appendChild(sceneRow1);
 
     const sceneRow2 = document.createElement('div');
-    sceneRow2.className = 'pill-row three-col';
+    sceneRow2.className = 'pill-row two-col';
     (
       [
-        { id: 'sponza', label: 'Sponza' },
         { id: 'courtyard', label: 'Courtyard' },
         { id: 'ply', label: '.PLY Scan' },
       ] as const
@@ -1032,109 +1022,6 @@ export class SpiderVerseHud {
   setActiveCameraMode(mode: CameraControlMode): void {
     this.activeCamMode = mode;
     this.camModeButtons.forEach((b, k) => b.classList.toggle('active', k === mode));
-  }
-
-  updateChunkMinimap(
-    visible: boolean,
-    status: ChunkStreamStatus | null,
-    playerPos?: [number, number, number],
-    playerYaw = 0
-  ): void {
-    if (!this.minimapEl) return;
-    this.minimapEl.classList.toggle('hidden', !visible);
-    if (!visible || !status || !status.manifest || !this.minimapCanvas) return;
-
-    const m = status.manifest;
-    const loadedSet = new Set(status.loadedKeys);
-    const loadingSet = new Set(status.loadingKeys);
-    if (this.minimapMetaEl) {
-      this.minimapMetaEl.textContent = `${status.loadedKeys.length}/${status.totalChunks}`;
-    }
-    if (this.minimapSubEl) {
-      const kAct = Math.round(status.activePrims / 1000);
-      const kTot = Math.round(status.totalWorldPrims / 1000);
-      const loadingTag = loadingSet.size > 0 ? ' · Loading…' : '';
-      this.minimapSubEl.textContent = `${kAct}k/${kTot}k prims · WASD${loadingTag}`;
-    }
-
-    const ctx = this.minimapCanvas.getContext('2d');
-    if (!ctx) return;
-    const w = this.minimapCanvas.width;
-    const h = this.minimapCanvas.height;
-    ctx.clearRect(0, 0, w, h);
-
-    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-    const cs = m.chunkSize;
-    for (const c of m.chunks) {
-      if (c.cx * cs < minX) minX = c.cx * cs;
-      if ((c.cx + 1) * cs > maxX) maxX = (c.cx + 1) * cs;
-      if (c.cz * cs < minZ) minZ = c.cz * cs;
-      if ((c.cz + 1) * cs > maxZ) maxZ = (c.cz + 1) * cs;
-    }
-    const span = Math.max(20, maxX - minX, maxZ - minZ) + 10;
-    const padX = (maxX + minX) * 0.5;
-    const padZ = (maxZ + minZ) * 0.5;
-    const scale = (w - 14) / span;
-    const toPxX = (wx: number) => w * 0.5 + (wx - padX) * scale;
-    const toPxY = (wz: number) => h * 0.5 + (wz - padZ) * scale;
-    const cellPx = cs * scale;
-
-    for (const c of m.chunks) {
-      const x0 = toPxX(c.cx * cs);
-      const y0 = toPxY(c.cz * cs);
-      const isLoaded = loadedSet.has(c.key);
-      const isLoading = loadingSet.has(c.key);
-      if (isLoaded) {
-        ctx.fillStyle = 'rgba(0, 229, 255, 0.36)';
-        ctx.strokeStyle = 'rgba(0, 229, 255, 0.85)';
-      } else if (isLoading) {
-        ctx.fillStyle = 'rgba(250, 204, 21, 0.32)';
-        ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
-      } else {
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.10)';
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
-      }
-      ctx.fillRect(x0 + 0.5, y0 + 0.5, Math.max(2, cellPx - 1), Math.max(2, cellPx - 1));
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x0 + 0.5, y0 + 0.5, Math.max(2, cellPx - 1), Math.max(2, cellPx - 1));
-    }
-
-    if (m.labels && m.labels.length > 0) {
-      ctx.save();
-      ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      for (const lbl of m.labels) {
-        const lx = toPxX(lbl.x);
-        const ly = toPxY(lbl.z);
-        ctx.fillStyle = 'rgba(10, 14, 24, 0.85)';
-        ctx.fillText(lbl.text, lx + 1, ly + 1);
-        ctx.fillStyle = lbl.color ?? '#f8fafc';
-        ctx.fillText(lbl.text, lx, ly);
-      }
-      ctx.restore();
-    }
-
-    const pos = playerPos ?? status.playerPos;
-    const px = toPxX(pos[0]);
-    const py = toPxY(pos[2]);
-    const fx = Math.sin(playerYaw);
-    const fz = -Math.cos(playerYaw);
-
-    ctx.strokeStyle = '#ff2a85';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(px, py);
-    ctx.lineTo(px + fx * 11, py + fz * 11);
-    ctx.stroke();
-
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#ff2a85';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(px, py, 3.6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
   }
 
   setActiveStyle(mode: StyleMode): void {

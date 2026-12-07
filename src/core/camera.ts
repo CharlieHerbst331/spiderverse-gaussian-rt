@@ -1,4 +1,4 @@
-export type SceneId = 'alley' | 'midnight' | 'portal' | 'noirportal' | 'sponza' | 'courtyard' | 'ply';
+export type SceneId = 'alley' | 'midnight' | 'portal' | 'noirportal' | 'courtyard' | 'ply';
 export type CameraControlMode = 'orbit' | 'walk';
 
 export interface CameraPreset {
@@ -7,14 +7,6 @@ export interface CameraPreset {
   distance: number;
   azimuth: number;
   elevation: number;
-  fovDeg: number;
-}
-
-export interface WalkCameraPreset {
-  name: string;
-  pos: [number, number, number];
-  yaw: number;
-  pitch: number;
   fovDeg: number;
 }
 
@@ -155,40 +147,6 @@ export const SCENE_CAMERA_PRESETS: Record<SceneId, CameraPreset[]> = {
       fovDeg: 52,
     },
   ],
-  sponza: [
-    {
-      name: 'Atrium Nave',
-      target: [-5.2, 1.75, 0.15],
-      distance: 4.0,
-      azimuth: -1.57,
-      elevation: 0.0,
-      fovDeg: 62,
-    },
-    {
-      name: 'Lion Relief',
-      target: [8.2, 1.85, -0.35],
-      distance: 4.0,
-      azimuth: -1.62,
-      elevation: 0.0,
-      fovDeg: 58,
-    },
-    {
-      name: 'Upper Gallery',
-      target: [-3.8, 4.85, -2.4],
-      distance: 4.0,
-      azimuth: -1.18,
-      elevation: 0.20,
-      fovDeg: 64,
-    },
-    {
-      name: 'Colonnade Walk',
-      target: [2.0, 1.75, 3.85],
-      distance: 4.0,
-      azimuth: -1.45,
-      elevation: 0.0,
-      fovDeg: 62,
-    },
-  ],
   courtyard: [
     {
       name: 'Hero 3/4',
@@ -303,7 +261,6 @@ export class OrbitFlyCamera {
   private targetWalkYaw = -0.09;
   private walkPitch = 0.04;
   private targetWalkPitch = 0.04;
-  private walkPresets: WalkCameraPreset[] | null = null;
   private groundHeightFn: ((x: number, z: number, currentEyeY?: number) => number) | null = null;
   private manualVerticalOffset = 0;
 
@@ -349,30 +306,6 @@ export class OrbitFlyCamera {
     }
     const f = this.computeBasis().forward;
     return Math.atan2(f[0], -f[2]);
-  }
-
-  setWalkConfig(
-    presets: WalkCameraPreset[] | null,
-    groundFn: ((x: number, z: number, currentEyeY?: number) => number) | null
-  ): void {
-    this.walkPresets = presets;
-    this.groundHeightFn = groundFn;
-    if (presets && presets.length > 0) {
-      SCENE_CAMERA_PRESETS.sponza = presets.map((wp) => {
-        const cp = Math.cos(wp.pitch);
-        const fx = Math.sin(wp.yaw) * cp;
-        const fy = Math.sin(wp.pitch);
-        const fz = -Math.cos(wp.yaw) * cp;
-        return {
-          name: wp.name,
-          target: [wp.pos[0] + fx * 4.0, wp.pos[1] + fy * 4.0, wp.pos[2] + fz * 4.0],
-          distance: 4.0,
-          azimuth: Math.atan2(-fx, -fz),
-          elevation: -wp.pitch,
-          fovDeg: wp.fovDeg,
-        };
-      });
-    }
   }
 
   setControlMode(mode: CameraControlMode): void {
@@ -433,12 +366,6 @@ export class OrbitFlyCamera {
     const list = SCENE_CAMERA_PRESETS[this.activeSceneId];
     const idx = Math.max(0, Math.min(list.length - 1, index));
     this.activePresetIdx = idx;
-
-    if (this.activeSceneId === 'sponza' && this.controlMode === 'walk' && this.walkPresets && this.walkPresets[idx]) {
-      const wp = this.walkPresets[idx];
-      this.applyWalkPose(wp.pos, wp.yaw, wp.pitch, wp.fovDeg, instant);
-      return;
-    }
 
     const p = list[idx];
     this.targetAzimuth = p.azimuth;

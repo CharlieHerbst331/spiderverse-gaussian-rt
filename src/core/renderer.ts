@@ -200,11 +200,9 @@ export function packUniforms(
             ? 3
             : params.sceneId === 'portal'
               ? 4
-              : params.sceneId === 'sponza'
-                ? 5
-                : params.sceneId === 'noirportal'
-                  ? 6
-                  : 5;
+              : params.sceneId === 'noirportal'
+                ? 6
+                : 1;
   u32[51] = (params.isInteracting ? 1 : 0) >>> 0;
 
   f32[52] = params.neon1Pos[0];

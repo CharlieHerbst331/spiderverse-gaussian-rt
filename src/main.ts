@@ -16,7 +16,6 @@ import { buildNeonAlleyScene } from './scenes/neonAlleyScene.ts';
 import { buildNoirPortalScene } from './scenes/noirPortalScene.ts';
 import { parse3DGSPly } from './scenes/plyLoader.ts';
 import { buildPortalScene } from './scenes/portalScene.ts';
-import { WorldChunkManager } from './scenes/worldChunkManager.ts';
 import {
   SCALING_DENSITIES,
   generate6PanelAblation,
@@ -131,26 +130,6 @@ function applySceneLightingDefaults(params: RenderParamsState, sceneId: SceneId)
     params.puddleRipple = 0.18;
     params.godRayStrength = 1.05;
     params.volDensityScale = 1.0;
-  } else if (sceneId === 'sponza') {
-    params.vibePreset = 'spiderverse';
-    params.lightPos = [12.0, 28.0, -14.0];
-    params.lightRadius = 0.55;
-    params.lightIntensity = 3.15;
-    params.lightColor = [1.0, 0.88, 0.68];
-    params.focusDist = 11.0;
-    params.inkThreshold = 0.34;
-    params.cmykStrength = 0.42;
-    params.strokeSharpness = 2.45;
-    params.exposure = 1.22;
-    params.neonIntensity = 0.75;
-    params.neon1Pos = [-5.2, 2.0, -2.15];
-    params.neon1Intensity = 0.90;
-    params.neon2Pos = [4.3, 2.0, 1.62];
-    params.neon2Intensity = 0.90;
-    params.reflectionStrength = 0.26;
-    params.puddleRipple = 0.14;
-    params.godRayStrength = 0.0;
-    params.volDensityScale = 0.0;
   } else {
     params.vibePreset = 'spiderverse';
     params.lightPos = [2.25, 4.45, 1.95];
@@ -250,12 +229,6 @@ async function bootstrap(): Promise<void> {
   let deLightPly = true;
   let plyLoadGeneration = 0;
 
-  // Walkable chunk-loaded stylized Valorant-scale arena manager
-  const chunkManager = new WorldChunkManager();
-  let arenaLoadGeneration = 0;
-  let lastChunkCheckPos: [number, number, number] = [0, 1.65, 13.8];
-  let lastMinimapDrawMs = 0;
-
   // Modal streaming state
   const modalClient = new ModalRenderClient();
   const modalUniformF32 = new Float32Array(64);
@@ -281,7 +254,7 @@ async function bootstrap(): Promise<void> {
   let runBenchmarkTask: () => Promise<void> = async () => {};
 
   const currentSceneKey = () =>
-    `${currentScene}:${currentDensity}:${currentScene === 'ply' ? `${rawPlyName}:${deLightPly}` : currentScene === 'sponza' ? chunkManager.getStatus().loadedKeys.join(',') : ''}:${currentBvh.reorderedGaussians.count}:${currentBvh.nodeCount}`;
+    `${currentScene}:${currentDensity}:${currentScene === 'ply' ? `${rawPlyName}:${deLightPly}` : ''}:${currentBvh.reorderedGaussians.count}:${currentBvh.nodeCount}`;
 
   const resetModalAccum = () => {
     modalFrameIndex = 0;
@@ -335,16 +308,6 @@ async function bootstrap(): Promise<void> {
     fileName: string,
     resetCamera: boolean
   ) => {
-    const prevScene = currentScene;
-    arenaLoadGeneration++;
-    chunkManager.invalidate();
-    if (prevScene === 'sponza') {
-      camera.setWalkConfig(null, null);
-      camera.setControlMode('orbit');
-      hud.setActiveCameraMode('orbit');
-    }
-    hud.updateChunkMinimap(false, null);
-
     rawPlyBuffer = buf;
     rawPlyName = fileName;
     currentScene = 'ply';
@@ -409,84 +372,6 @@ async function bootstrap(): Promise<void> {
     return buildGate1ValidationScene(densityId);
   };
 
-  const getSponzaStreamBudget = (): { maxPrims: number; radiusM: number } =>
-    currentBackend === 'modal'
-      ? { maxPrims: 330_000, radiusM: 52 }
-      : { maxPrims: 330_000, radiusM: 52 };
-
-  const triggerSponzaChunkStream = async (force = false) => {
-    if (currentScene !== 'sponza' || isBusyTask) return;
-    const pos = camera.getPosition();
-    if (!force) {
-      const moved = Math.hypot(
-        pos[0] - lastChunkCheckPos[0],
-        pos[2] - lastChunkCheckPos[2]
-      );
-      if (moved < 1.35) return;
-    }
-    lastChunkCheckPos = [pos[0], pos[1], pos[2]];
-    const gen = arenaLoadGeneration;
-    const { maxPrims, radiusM } = getSponzaStreamBudget();
-    const yaw = camera.getYaw();
-    const focusPos: [number, number, number] = [
-      pos[0] + Math.sin(yaw) * 6.5,
-      pos[1],
-      pos[2] - Math.cos(yaw) * 6.5,
-    ];
-
-    await chunkManager.updateForPosition(
-      pos,
-      maxPrims,
-      radiusM,
-      (bvh, status) => {
-        if (gen !== arenaLoadGeneration || currentScene !== 'sponza') return;
-        currentBvh = bvh;
-        currentSceneBuildMs = status.buildTimeMs;
-        renderer.uploadScene(bvh.reorderedGaussians, bvh, status.buildTimeMs);
-        renderer.resetAccumulation();
-        resetModalAccum();
-
-        hud.setPlyStatus(
-          `${status.manifest?.worldName ?? 'Crytek Sponza'} · ${status.loadedKeys.length}/${status.totalChunks} chunks (${status.activePrims.toLocaleString()} / ${status.totalWorldPrims.toLocaleString()} prims)`
-        );
-        hud.updateChunkMinimap(true, status, camera.getPosition(), camera.getYaw());
-
-        if (currentBackend === 'modal') {
-          void ensureModalActive();
-        }
-      },
-      focusPos
-    );
-  };
-
-  const loadSponzaWorld = async (resetCamera: boolean) => {
-    const gen = ++arenaLoadGeneration;
-    plyLoadGeneration++;
-    currentScene = 'sponza';
-    chunkManager.invalidate();
-    hud.setActiveScene('sponza');
-    hud.setPlyStatus('Loading Crytek Sponza chunk manifest...');
-
-    const manifest = await chunkManager.loadManifest('/world_chunks/sponza/manifest.json');
-    if (gen !== arenaLoadGeneration || currentScene !== 'sponza') return;
-
-    camera.setWalkConfig(manifest.presets, (x, z, eyeY) =>
-      chunkManager.getGroundHeightAt(x, z, eyeY)
-    );
-    camera.setScenePresets('sponza', true, resetCamera);
-    camera.setControlMode('walk');
-    hud.setActiveCameraMode('walk');
-    hud.setCameraPresets(camera.presets, 0);
-
-    if (resetCamera) {
-      applySceneLightingDefaults(params, 'sponza');
-      hud.syncSlidersFromParams();
-    }
-
-    lastChunkCheckPos = [1e9, 0, 1e9];
-    await triggerSponzaChunkStream(true);
-  };
-
   const loadScene = (sceneId: SceneId, densityId: DensityPresetId, resetCamera = false) => {
     if (sceneId === 'ply') {
       void loadSamplePly(resetCamera).catch((err) => {
@@ -496,23 +381,6 @@ async function bootstrap(): Promise<void> {
       return;
     }
 
-    if (sceneId === 'sponza') {
-      void loadSponzaWorld(resetCamera).catch((err) => {
-        console.error('[Sponza]', err);
-        hud.setPlyStatus(err instanceof Error ? err.message : 'Sponza load error');
-      });
-      return;
-    }
-
-    const prevScene = currentScene;
-    arenaLoadGeneration++;
-    chunkManager.invalidate();
-    if (prevScene === 'sponza') {
-      camera.setWalkConfig(null, null);
-      camera.setControlMode('orbit');
-      hud.setActiveCameraMode('orbit');
-    }
-    hud.updateChunkMinimap(false, null);
     hud.setPlyStatus('');
 
     plyLoadGeneration++;
@@ -547,20 +415,11 @@ async function bootstrap(): Promise<void> {
         if (backend === currentBackend) return;
         currentBackend = backend;
         if (backend === 'modal') {
-          if (currentScene === 'sponza' && chunkManager.getManifest()) {
-            chunkManager.invalidate();
-            void triggerSponzaChunkStream(true).catch((err) => console.error('[Sponza]', err));
-          } else {
-            void ensureModalActive();
-          }
+          void ensureModalActive();
         } else {
           modalSessionGeneration++;
           modalClient.disconnect();
           modalCanvas.classList.add('hidden');
-          if (currentScene === 'sponza' && chunkManager.getManifest()) {
-            chunkManager.invalidate();
-            void triggerSponzaChunkStream(true).catch((err) => console.error('[Sponza]', err));
-          }
           renderer.resetAccumulation();
         }
       },
@@ -574,15 +433,12 @@ async function bootstrap(): Promise<void> {
         resetModalAccum();
       },
       onSelectCameraPreset: (idx) => {
-        camera.applyPreset(idx, currentScene === 'sponza');
+        camera.applyPreset(idx, false);
         renderer.resetAccumulation();
         resetModalAccum();
-        if (currentScene === 'sponza') {
-          void triggerSponzaChunkStream(true).catch((err) => console.error('[Sponza]', err));
-        }
       },
       onSelectDensity: (id) => {
-        if (currentScene === 'ply' || currentScene === 'sponza') return;
+        if (currentScene === 'ply') return;
         loadScene(currentScene, id, false);
       },
       onParamsChanged: (resetAccum) => {
@@ -824,11 +680,9 @@ async function bootstrap(): Promise<void> {
               ? `Multiverse Portal (${currentDensity})`
               : currentScene === 'noirportal'
                 ? `Noir Rift (${currentDensity})`
-                : currentScene === 'sponza'
-                  ? 'Crytek Sponza (Chunk-Loaded)'
-                  : currentScene === 'courtyard'
-                    ? `Courtyard (${currentDensity})`
-                    : rawPlyName;
+                : currentScene === 'courtyard'
+                  ? `Courtyard (${currentDensity})`
+                  : rawPlyName;
 
       const result = await generate6PanelAblation(
         async (step: AblationStep) => {
@@ -885,12 +739,11 @@ async function bootstrap(): Promise<void> {
     const savedDensity = currentDensity;
     const savedOrbit = lightOrbitEnabled;
     lightOrbitEnabled = false;
-    const benchSceneId: SceneId =
-      currentScene === 'ply' || currentScene === 'sponza' ? 'alley' : currentScene;
+    const benchSceneId: SceneId = currentScene === 'ply' ? 'alley' : currentScene;
     const rows: BenchmarkRow[] = [];
 
     try {
-      if (savedScene === 'ply' || savedScene === 'sponza') {
+      if (savedScene === 'ply') {
         applySceneLightingDefaults(params, 'alley');
         camera.setScenePresets('alley', true, false);
       }
@@ -998,8 +851,6 @@ async function bootstrap(): Promise<void> {
     } finally {
       if (savedScene === 'ply' && rawPlyBuffer) {
         applyPlyBuffer(rawPlyBuffer, rawPlyName, true);
-      } else if (savedScene === 'sponza') {
-        void loadSponzaWorld(true);
       } else {
         loadScene(savedScene, savedDensity, false);
       }
@@ -1032,15 +883,6 @@ async function bootstrap(): Promise<void> {
     }
 
     const camChanged = camera.update(dt);
-    if (currentScene === 'sponza') {
-      if (camChanged) {
-        void triggerSponzaChunkStream(false).catch((err) => console.error('[Sponza]', err));
-      }
-      if (now - lastMinimapDrawMs > 85) {
-        hud.updateChunkMinimap(true, chunkManager.getStatus(), camera.getPosition(), camera.getYaw());
-        lastMinimapDrawMs = now;
-      }
-    }
     if (lightOrbitEnabled) {
       lightOrbitAngle += dt * 0.65;
       const r = currentScene === 'alley' ? 1.85 : 2.95;

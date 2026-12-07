@@ -612,9 +612,6 @@ fn evalSurfaceAreaShadow(
     let dirB = select(normalize(vec3<f32>(0.45, 0.78, 0.42)), normalize(vec3<f32>(-0.32, 0.80, 0.50)), u.styleFlags.z == 6u || vibeB == 2u);
     lightCenter = p + dirB * 12.0;
     lightRadius = 0.55;
-  } else if (u.styleFlags.z == 5u) {
-    lightCenter = p + normalize(vec3<f32>(0.32, 0.84, -0.44)) * 16.0;
-    lightRadius = 0.75;
   }
   let toLightCenter = lightCenter - p;
   let centerDist = length(toLightCenter);
@@ -978,9 +975,6 @@ fn computeSurfaceLighting(
       lDir = normalize(vec3<f32>(0.45, 0.78, 0.42));
       lightIrrad = vec3<f32>(1.0, 0.86, 0.62) * 3.1;
     }
-  } else if (u.styleFlags.z == 5u) {
-    lDir = normalize(vec3<f32>(0.32, 0.84, -0.44));
-    lightIrrad = u.lightColor.rgb * (u.lightColor.w * 0.85);
   } else {
     let toLight = u.lightPos.xyz - p;
     let dist2 = max(1.0, dot(toLight, toLight));
@@ -1211,13 +1205,11 @@ fn shadeSpiderVerse(
   let aw = pow(abs(n), vec3<f32>(6.0));
   let triW = aw / max(1e-5, aw.x + aw.y + aw.z);
 
-  let isSponza = u.styleFlags.z == 5u;
   let isMidnight = u.styleFlags.z == 3u && !isPortalWorldB;
   let dL = length(u.lightPos.xyz - p);
   let keyFalloff = select(1.0, 1.0 / (1.0 + 0.14 * dL * dL), isMidnight);
   let neonLum = clamp(max(dot(lit.neon1Col, vec3<f32>(0.35)), dot(lit.neon2Col, vec3<f32>(0.35))), 0.0, 0.65);
-  let sponzaHemi = select(0.0, 0.14 + 0.12 * (0.5 + 0.5 * n.y), isSponza && vibeId != 2u);
-  let rawLit = clamp(lit.ndotlKey * keyFalloff * (0.28 + 0.72 * vis) + select(0.45, 0.58, isMidnight) * neonLum + sponzaHemi, 0.0, 1.0);
+  let rawLit = clamp(lit.ndotlKey * keyFalloff * (0.28 + 0.72 * vis) + select(0.45, 0.58, isMidnight) * neonLum, 0.0, 1.0);
   let giMag = clamp(max(giBounce.r, max(giBounce.g, giBounce.b)), 0.0, 1.5);
   var col: vec3<f32>;
 
@@ -1282,7 +1274,7 @@ fn shadeSpiderVerse(
       let floorBand = select(0.06, 0.03, isMidnight);
       let stepped = floorBand + 0.20 * b1 + 0.34 * b2 + (1.0 - floorBand - 0.54) * b3;
       let shadowTarget = select(u.indigoShadow.rgb, vec3<f32>(0.022, 0.020, 0.075), isMidnight);
-      let indigoShadow = mix(baseAlb * select(0.22, 0.16, isMidnight), shadowTarget, select(select(0.62, 0.28, isSponza), 0.72, isMidnight));
+      let indigoShadow = mix(baseAlb * select(0.22, 0.16, isMidnight), shadowTarget, select(0.62, 0.72, isMidnight));
       let warmLit = baseAlb * mix(vec3<f32>(0.92, 0.94, 1.04), u.lightColor.rgb * 1.15, b2);
       col = mix(indigoShadow, warmLit, stepped);
       let nGain = select(0.85, 0.55, isMidnight);
@@ -1315,7 +1307,7 @@ fn shadeSpiderVerse(
       1.0,
       select(select(0.42, 0.28, vibeId == 3u), 1.22, vibeId == 2u),
       vibeId > 0u
-    ) * select(1.0, 0.55, isSponza);
+    );
     let hatchInk = clamp((penumbraMask * h1 * 0.78 + umbraMask * h2 * 0.72) * strengthScale, 0.0, 0.90);
     var baseInk = vec3<f32>(0.032, 0.025, 0.105);
     if (vibeId == 1u) {
@@ -1367,9 +1359,8 @@ fn shadeSpiderVerse(
   // 4. Grazing Ink Contours + Vibe Rim Accents (+ Neon GI rim boost)
   let ndotv = abs(dot(n, -rd));
   let inkThresh = select(u.styleParams.z, u.styleParams.z * 1.28, vibeId == 2u);
-  let horizSuppress = select(1.0, 1.0 - smoothstep(0.68, 0.90, abs(n.y)), u.styleFlags.z == 5u);
   if ((mask & STYLE_INK_OUTLINE) != 0u && ndotv < inkThresh * 1.35) {
-    let outerContour = (1.0 - smoothstep(inkThresh * 0.52, inkThresh * 0.92, ndotv)) * horizSuppress;
+    let outerContour = 1.0 - smoothstep(inkThresh * 0.52, inkThresh * 0.92, ndotv);
     var contourCol = vec3<f32>(0.022, 0.018, 0.078);
     var contourWeight = outerContour * 0.94;
 
@@ -1388,7 +1379,7 @@ fn shadeSpiderVerse(
     if ((mask & STYLE_NEON_RIMS) != 0u && vibeId != 3u) {
       let neonDiffCyan = dot(lit.neon1Col, vec3<f32>(0.333));
       let neonDiffMag = dot(lit.neon2Col, vec3<f32>(0.333));
-      let rimBand = smoothstep(inkThresh * 0.55, inkThresh * 0.95, ndotv) * (1.0 - smoothstep(inkThresh * 0.95, inkThresh * 1.35, ndotv)) * horizSuppress;
+      let rimBand = smoothstep(inkThresh * 0.55, inkThresh * 0.95, ndotv) * (1.0 - smoothstep(inkThresh * 0.95, inkThresh * 1.35, ndotv));
       let keyRim = smoothstep(0.18, 0.65, lit.ndotlKey * vis);
       if (vibeId == 1u) {
         let arcaneRim = mix(vec3<f32>(0.15, 0.85, 0.82), vec3<f32>(1.0, 0.72, 0.35), keyRim);
@@ -1686,7 +1677,7 @@ fn traceBounceGI(
     return gAlb * g.albedoEmissive.w * (1.25 / (1.0 + 0.14 * bestT * bestT));
   }
   let bp = ro + rd * bestT;
-  let lDir = select(normalize(u.lightPos.xyz - bp), normalize(vec3<f32>(0.32, 0.84, -0.44)), u.styleFlags.z == 5u);
+  let lDir = normalize(u.lightPos.xyz - bp);
   let R = basisFromQuat(g.quat);
   var gN = R[2];
   if (dot(gN, rd) > 0.0) {
@@ -1738,14 +1729,6 @@ fn evalReflectionSky(ro: vec3<f32>, rd: vec3<f32>) -> vec3<f32> {
     let mH = vec3<f32>(0.015, 0.018, 0.042);
     let mZ = vec3<f32>(0.004, 0.006, 0.015);
     return mix(mH, mZ, pow(clamp(rd.y, 0.0, 1.0), 0.75));
-  }
-  if (u.styleFlags.z == 5u) {
-    let nH = vec3<f32>(0.34, 0.22, 0.20);
-    let nZ = vec3<f32>(0.055, 0.095, 0.22);
-    var col = mix(nH, nZ, pow(clamp(rd.y, 0.0, 1.0), 0.70));
-    let sunD = normalize(vec3<f32>(0.32, 0.84, -0.44));
-    col += u.lightColor.rgb * (0.28 * pow(max(dot(rd, sunD), 0.0), 14.0));
-    return col;
   }
   let isAlley = u.styleFlags.z == 0u;
   let horizon = select(vec3<f32>(0.075, 0.105, 0.185), vec3<f32>(0.055, 0.052, 0.145), isAlley);
@@ -2150,7 +2133,7 @@ fn main(
     // Analytical Area Light Orb intersection (Lit mode)
     var tLight = 1e20;
     var hitLightOrb = false;
-    if (debugMode == 0u && u.styleFlags.z != 3u && u.styleFlags.z != 4u && u.styleFlags.z != 5u && u.styleFlags.z != 6u && (u.renderParams.w & OPT_SHOW_LIGHT_ORB) != 0u) {
+    if (debugMode == 0u && u.styleFlags.z != 3u && u.styleFlags.z != 4u && u.styleFlags.z != 6u && (u.renderParams.w & OPT_SHOW_LIGHT_ORB) != 0u) {
       let lRad = max(0.03, u.lightPos.w);
       let oc = ro - u.lightPos.xyz;
       let lb = dot(oc, rd);
