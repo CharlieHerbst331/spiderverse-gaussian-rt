@@ -4,6 +4,7 @@
 **Team:** Carter Capetz · Charlie Herbst · Serdar Akin · Steven Millan-Villegas
 
 - **Final Report Webpage (GitHub Pages):** https://charlieherbst331.github.io/spiderverse-gaussian-rt/ *(served from `/docs` on `main`)*
+- **Presentation Slides:** https://charlieherbst331.github.io/spiderverse-gaussian-rt/slides.html ([docs/slides.html](docs/slides.html))
 - **Source Code:** https://github.com/CharlieHerbst331/spiderverse-gaussian-rt
 - **Video Walkthrough Script:** [docs/video_script.md](docs/video_script.md)
 

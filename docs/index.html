@@ -344,31 +344,10 @@
 
     .media-hero {
       display: grid;
-      grid-template-columns: 1.25fr 0.75fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 14px;
       align-items: stretch;
       margin-bottom: 14px;
-    }
-
-    .contrib-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-
-    .contrib-card {
-      background: var(--todo-bg);
-      border: 1.5px dashed var(--todo-border);
-      border-radius: 8px;
-      padding: 9px 12px;
-      font-size: 13px;
-    }
-
-    .contrib-card strong {
-      display: block;
-      color: #fde68a;
-      margin-bottom: 3px;
-      font-size: 13.5px;
     }
 
     ol.refs {
@@ -385,7 +364,7 @@
     }
 
     @media (max-width: 780px) {
-      .split-two, .showcase-grid, .showcase-grid.three-col, .media-hero, .contrib-grid {
+      .split-two, .showcase-grid, .showcase-grid.three-col, .media-hero {
         grid-template-columns: 1fr;
       }
       .showcase-grid.four-col {
@@ -542,17 +521,12 @@
         border-left-color: #db2777 !important;
       }
 
-      .todo-box, .contrib-card {
+      .todo-box {
         background: #fffbeb !important;
         border-color: #d97706 !important;
         color: #78350f !important;
         padding: 3px 6px !important;
         font-size: 6.9pt !important;
-      }
-
-      .contrib-card strong {
-        color: #92400e !important;
-        font-size: 7.2pt !important;
       }
 
       .diagram-wrap {
@@ -662,11 +636,6 @@
         color: #0f172a !important;
       }
 
-      .contrib-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-        gap: 5px !important;
-      }
-
       ol.refs {
         font-size: 6.7pt !important;
         color: #334155 !important;
@@ -696,8 +665,8 @@
       <div class="link-bar">
         <a class="nav-pill" href="https://charlieherbst331.github.io/spiderverse-gaussian-rt/">Report Webpage (GitHub Pages)</a>
         <a class="nav-pill secondary" href="https://github.com/CharlieHerbst331/spiderverse-gaussian-rt">GitHub Repository</a>
-        <a class="nav-pill todo-pill" id="todo-slides" href="#references-contributions">[TODO: Add Presentation Slides Link]</a>
-        <a class="nav-pill todo-pill" id="todo-video" href="#results">[TODO: Add Final Video Link]</a>
+        <a class="nav-pill" id="nav-video" href="#results-media">Walkthrough Video (1:49)</a>
+        <a class="nav-pill secondary" href="slides.html">Presentation Slides</a>
       </div>
     </header>
 
@@ -868,20 +837,21 @@
     <section id="results">
       <h2>Results &amp; Visual Showcase <span class="sec-num">Verified Captures &amp; Benchmarks</span></h2>
 
-      <div class="todo-box print-only" style="margin-bottom:4px;">
-        <span class="todo-badge">TODO</span><strong>Walkthrough Video &amp; Live Showcase GIF:</strong> Place <code>walkthrough.mp4</code> in <code>docs/videos/</code> (or add YouTube/Drive embed); interactive web version renders looping 12-scene <code>videos/showcase.gif</code>.
+      <div class="callout print-only" style="margin-bottom:4px;">
+        <strong>Narrated Walkthrough Video &amp; Live Showcase Reel:</strong> Watch the 1:49 narrated team walkthrough (<code>videos/walkthrough.mp4</code>) and looping 12-scene reel (<code>videos/showcase.gif</code>) on the interactive report webpage.
       </div>
 
-      <div class="media-hero no-print">
+      <div id="results-media" class="media-hero no-print">
+        <figure>
+          <video controls playsinline preload="metadata" poster="images/hero_neon_alley.png" style="width:100%;height:auto;display:block;background:#060a14;">
+            <source src="videos/walkthrough.mp4" type="video/mp4" />
+          </video>
+          <figcaption><strong>Narrated Walkthrough Video (<code>videos/walkthrough.mp4</code>, 1:49):</strong> Full 720p Modal L40S showcase synchronized to all four team members covering architecture, <code>erf</code> + BVH math, decomposed shader ablations, 3-way anti-swimming wipe, style presets, portal filters, and <code>.ply</code> relighting.</figcaption>
+        </figure>
         <figure>
           <img src="videos/showcase.gif" alt="Animated showcase cycling through Neon Alley S-Puddle and God-Rays, 3-Way Wipe, Style Vibes, Portal, Noir Rift, Campanile PLY, and Midnight Alley" />
           <figcaption><strong>Course Showcase Reel (<code>videos/showcase.gif</code>):</strong> 12-scene animated loop across Neon Alley S-curve rain puddles &amp; god-rays, 3-way split comparison, 4 art styles, cross-portal light filtering, Modal L40S speedups, and <code>.ply</code> relighting.</figcaption>
         </figure>
-        <div class="todo-box" style="display:flex;flex-direction:column;justify-content:center;">
-          <div><span class="todo-badge">TODO</span><strong>Full Narrated Walkthrough Video Embed</strong></div>
-          <p style="margin-top:6px;">Place recorded <code>walkthrough.mp4</code> in <code>docs/videos/</code> (or replace with a YouTube/Drive embed iframe) and update the top link bar before 11:59 PM PT submission.</p>
-          <p style="margin:0;"><em>Planned runtime:</em> 1:50 (4 team speakers, ~135 WPM). See <code>docs/video_script.md</code>.</p>
-        </div>
       </div>
 
       <div class="showcase-grid gallery-first">
@@ -1001,25 +971,10 @@
         <li><strong>Abramowitz, M. &amp; Stegun, I. A. (1964).</strong> <em>Handbook of Mathematical Functions</em>, Eq. 7.1.26 (5-term polynomial rational approximation for <code>erf(x)</code>).</li>
       </ol>
 
-      <h3>Contributions From Each Team Member <span class="todo-badge">TODO: Fill Before Submission</span></h3>
-      <div class="contrib-grid">
-        <div class="contrib-card">
-          <strong>Carter Capetz</strong>
-          [TODO: Add specific modules, shaders, scenes, experiments, or presentation deliverables completed by Carter Capetz.]
-        </div>
-        <div class="contrib-card">
-          <strong>Charlie Herbst</strong>
-          [TODO: Add specific modules, shaders, scenes, experiments, or presentation deliverables completed by Charlie Herbst.]
-        </div>
-        <div class="contrib-card">
-          <strong>Serdar Akin</strong>
-          [TODO: Add specific modules, shaders, scenes, experiments, or presentation deliverables completed by Serdar Akin.]
-        </div>
-        <div class="contrib-card">
-          <strong>Steven Millan-Villegas</strong>
-          [TODO: Add specific modules, shaders, scenes, experiments, or presentation deliverables completed by Steven Millan-Villegas.]
-        </div>
-      </div>
+      <h3>Contributions From Each Team Member</h3>
+      <p>
+        This entire project was completed collaboratively by all four team members&mdash;Carter Capetz, Charlie Herbst, Serdar Akin, and Steven Millan-Villegas&mdash;rather than divided into separate per-member modules. We brainstormed the concept, technical approach, and visual direction together on calls, and wrote the implementation, shaders, scenes, and writeup collectively through in-person pair programming, sharing design, debugging, and art-direction decisions equally across every stage of the project.
+      </p>
     </section>
   </div>
 </body>
