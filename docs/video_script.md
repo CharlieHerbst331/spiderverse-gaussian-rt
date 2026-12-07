@@ -1,7 +1,7 @@
 # CS 184/284A Final Project Walkthrough Video Script
 
 - **Total Runtime:** `1:50` (`110 seconds`, safely within the 2:00 hard cap)
-- **Speaking Cadence:** `~138 WPM` (`253 words` across 1:50 — target window: 130–150 WPM)
+- **Speaking Cadence:** `~135 WPM` (`247 words` across 1:50 — target window: 130–150 WPM)
 - **Speakers:** Charlie Herbst, Carter Capetz, Serdar Akin, Steven Millan-Villegas
 
 | Time Range | Speaker | Narration | What's on Screen |
