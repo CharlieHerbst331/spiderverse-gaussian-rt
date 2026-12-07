@@ -2,13 +2,13 @@ import {
   FLAG_EMISSIVE,
   FLAG_NO_SHADOW_CAST,
   FLAG_PORTAL_RIM,
-  FLAG_REFLECTIVE,
   FLAG_WORLD_B,
   GaussianBufferBuilder,
 } from '../core/gaussian.ts';
 import {
   addBoxBrushstrokes,
   addCylinderBrushstrokes,
+  addOrganicPuddleBrushstrokes,
   addPlaneBrushstrokes,
   addSphereBrushstrokes,
   addTorusBrushstrokes,
@@ -263,28 +263,25 @@ export function buildNoirPortalScene(densityId: DensityPresetId = '60k'): BuiltS
     },
   });
 
-  // Offset Rain-Slick Stone Mirror Pool on the Left-Center Floor (keeps Right/Center Beam Landing Zone 100% Matte!)
+  // Organic Rain-Slicked Stone Mirror Puddle on the Left Courtyard (keeps Right/Center Beam Landing Zone 100% Matte!)
   // So World B's Noir Venetian slats, cross-hatching, Ben-Day dots & style-bleed show razor-sharp across the right floor & column,
-  // while the left puddle mirrors the glowing hexagonal rift!
-  addPlaneBrushstrokes(builder, rng, {
-    center: [-1.18, 0.012, 0.65],
-    uDir: [1, 0, 0],
-    vDir: [0, 0, -1],
-    width: 1.85,
-    height: 2.55,
-    step: 0.088 * s,
-    aspect: 1.85,
+  // while the left curved puddle mirrors the glowing hexagonal rift!
+  addOrganicPuddleBrushstrokes(builder, rng, {
+    lobes: [
+      { x: -1.38, z: 1.02, rx: 0.66, rz: 0.92, rot: 0.24 },
+      { x: -1.08, z: -0.04, rx: 0.54, rz: 0.78, rot: -0.26 },
+      { x: -1.74, z: 0.28, rx: 0.46, rz: 0.58, rot: 0.16 },
+    ],
+    y: 0.012,
+    dampY: 0.0085,
+    step: 0.084 * s,
     thickness: 0.004 * thickScale,
-    overlap: 0.72,
-    opacity: 0.96,
-    roughness: 0.032,
-    metallic: 0.54,
-    flags: FLAG_REFLECTIVE,
-    swirlStrength: 0.03,
-    colorFn: (_u, _v, px, _py, pz) => {
-      const shimmer = 0.010 * Math.sin(px * 7.5 - pz * 6.0);
-      return [0.055 + shimmer, 0.105 + shimmer * 1.1, 0.125 + shimmer * 1.15];
-    },
+    warpAmp: 0.17,
+    warpFreq: 2.75,
+    phase: 0.6,
+    waterColor: [0.055, 0.105, 0.125],
+    dampColor: [0.068, 0.088, 0.102],
+    clampBounds: { minX: -2.6, maxX: -0.28, minZ: -0.8, maxZ: 2.3 },
   });
 
   // Angled Carved Stone Step / Basalt Relief Dais in the Right-Foreground Cross-Portal Beam Zone ([1.42, 0..0.38, 1.38])

@@ -42,21 +42,22 @@ function applySceneLightingDefaults(params: RenderParamsState, sceneId: SceneId)
   params.portalLightFilter = 0;
   if (sceneId === 'alley') {
     params.vibePreset = 'spiderverse';
-    params.lightPos = [1.75, 4.65, 0.85];
-    params.lightRadius = 0.3;
-    params.lightIntensity = 4.4;
-    params.lightColor = [1.0, 0.78, 0.48];
-    params.focusDist = 4.8;
-    params.exposure = 1.18;
+    params.lightPos = [1.55, 4.85, 0.55];
+    params.lightRadius = 0.22;
+    params.lightIntensity = 2.35;
+    params.lightColor = [1.0, 0.76, 0.44];
+    params.focusDist = 4.65;
+    params.exposure = 0.88;
+    params.strokeSharpness = 2.15;
     params.neonIntensity = 1.0;
     params.neon1Pos = [-2.3, 2.05, -2.85];
-    params.neon1Intensity = 2.3;
+    params.neon1Intensity = 1.55;
     params.neon2Pos = [2.3, 2.55, -1.55];
-    params.neon2Intensity = 2.2;
-    params.reflectionStrength = 0.84;
-    params.puddleRipple = 0.32;
-    params.godRayStrength = 1.25;
-    params.volDensityScale = 1.0;
+    params.neon2Intensity = 1.55;
+    params.reflectionStrength = 0.94;
+    params.puddleRipple = 0.22;
+    params.godRayStrength = 1.65;
+    params.volDensityScale = 0.68;
   } else if (sceneId === 'midnight') {
     params.vibePreset = 'spiderverse';
     params.lightPos = [-1.45, 3.85, -0.55];

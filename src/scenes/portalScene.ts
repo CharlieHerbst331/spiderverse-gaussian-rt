@@ -2,13 +2,13 @@ import {
   FLAG_EMISSIVE,
   FLAG_NO_SHADOW_CAST,
   FLAG_PORTAL_RIM,
-  FLAG_REFLECTIVE,
   FLAG_WORLD_B,
   GaussianBufferBuilder,
 } from '../core/gaussian.ts';
 import {
   addBoxBrushstrokes,
   addCylinderBrushstrokes,
+  addOrganicPuddleBrushstrokes,
   addPlaneBrushstrokes,
   addSphereBrushstrokes,
   addTorusBrushstrokes,
@@ -150,27 +150,24 @@ export function buildPortalScene(densityId: DensityPresetId = '60k'): BuiltScene
     },
   });
 
-  // Prominent Reflective Rain-Slicked Stone Puddle Directly in Front of the Portal
+  // Organic Rain-Slicked Courtyard Puddle in Front of the Portal
   // Reflects BOTH the hexagonal rift rim AND the Spider-Verse Super-Collider/skyline through the portal!
-  addPlaneBrushstrokes(builder, rng, {
-    center: [0.0, 0.013, 1.55],
-    uDir: [1, 0, 0],
-    vDir: [0, 0, -1],
-    width: 4.1,
-    height: 3.7,
-    step: 0.095 * s,
-    aspect: 1.85,
+  addOrganicPuddleBrushstrokes(builder, rng, {
+    lobes: [
+      { x: -0.35, z: 1.80, rx: 1.32, rz: 0.96, rot: 0.28 },
+      { x: 0.72, z: 1.18, rx: 1.12, rz: 0.88, rot: -0.22 },
+      { x: -1.18, z: 0.85, rx: 0.82, rz: 0.68, rot: 0.42 },
+    ],
+    y: 0.013,
+    dampY: 0.009,
+    step: 0.088 * s,
     thickness: 0.004 * thickScale,
-    overlap: 0.72,
-    opacity: 0.96,
-    roughness: 0.035,
-    metallic: 0.56,
-    flags: FLAG_REFLECTIVE,
-    swirlStrength: 0.03,
-    colorFn: (_u, _v, px, _py, pz) => {
-      const shimmer = 0.008 * Math.sin(px * 8.0 - pz * 6.5);
-      return [0.038 + shimmer, 0.068 + shimmer * 1.1, 0.088 + shimmer * 1.2];
-    },
+    warpAmp: 0.22,
+    warpFreq: 2.35,
+    phase: 0.4,
+    waterColor: [0.038, 0.068, 0.088],
+    dampColor: [0.048, 0.064, 0.084],
+    clampBounds: { minX: -2.4, maxX: 2.3, minZ: -0.2, maxZ: 3.2 },
   });
 
   // 2. Arcane Gothic Vaulted Stone Back Wall (z = -3.75) & Brass Astrolabe Frame

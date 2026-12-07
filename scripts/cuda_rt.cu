@@ -2079,11 +2079,13 @@ __global__ void shadeKernel(
             reflCol = add3(reflCol, mul3s(make3(rg4.x, rg4.y, rg4.z), rg4.w));
           }
 
+          float surfRough = static_cast<float>(gb.packedMat & 0xffu) / 255.0f;
+          float glossyEdge = smoothstepf(0.42f, 0.08f, surfRough);
           float surfMetal = static_cast<float>((gb.packedMat >> 8u) & 0xffu) / 255.0f;
           float f0Ref = mixf(0.16f, 0.86f, surfMetal);
           float ndotvR = clampf(dot3(nr, mul3s(rd, -1.0f)), 0.0f, 1.0f);
           float fres = f0Ref + (1.0f - f0Ref) * powf(fmaxf(0.0f, 1.0f - ndotvR), 3.2f);
-          float rW = clampf(fres * u.camUp.w * 1.25f, 0.0f, 0.92f);
+          float rW = clampf(fres * u.camUp.w * 1.25f, 0.0f, 0.92f) * glossyEdge;
           shaded = mix3(shaded, mul3(reflCol, make3(0.90f, 0.96f, 1.06f)), rW);
         }
 

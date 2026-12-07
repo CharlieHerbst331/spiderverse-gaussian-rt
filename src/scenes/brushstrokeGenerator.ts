@@ -1,4 +1,5 @@
 import {
+  FLAG_REFLECTIVE,
   FLAG_VOLUMETRIC,
   GaussianBufferBuilder,
 } from '../core/gaussian.ts';
@@ -787,5 +788,240 @@ export function addVolumetricPlume(
       seed,
       0
     );
+  }
+}
+
+export interface PuddleLobe {
+  x: number;
+  z: number;
+  rx: number;
+  rz: number;
+  rot?: number;
+}
+
+export interface OrganicPuddleOptions {
+  lobes: PuddleLobe[];
+  y?: number;
+  dampY?: number;
+  step: number;
+  thickness?: number;
+  warpAmp?: number;
+  warpFreq?: number;
+  phase?: number;
+  waterColor?: [number, number, number];
+  dampColor?: [number, number, number];
+  clampBounds?: {
+    minX?: number;
+    maxX?: number;
+    minZ?: number;
+    maxZ?: number;
+  };
+}
+
+/**
+ * Generates an irregular multi-lobe rain puddle with domain-warped bays,
+ * contour-aligned shoreline brushstrokes, roughness-feathered reflection fade,
+ * and an outer damp non-reflective asphalt halo (eliminating rectangular tile seams).
+ */
+export function addOrganicPuddleBrushstrokes(
+  builder: GaussianBufferBuilder,
+  rng: RngFn,
+  opts: OrganicPuddleOptions
+): void {
+  if (opts.lobes.length === 0) return;
+
+  const baseY = opts.y ?? 0.012;
+  const dampY = opts.dampY ?? 0.0085;
+  const thick = opts.thickness ?? 0.0038;
+  const warpAmp = opts.warpAmp ?? 0.19;
+  const warpFreq = opts.warpFreq ?? 2.65;
+  const phase = opts.phase ?? 0.0;
+  const waterCol = opts.waterColor ?? [0.042, 0.072, 0.138];
+  const dampCol = opts.dampColor ?? [0.068, 0.076, 0.118];
+
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+
+  const preLobes = opts.lobes.map((l) => {
+    const rot = l.rot ?? 0;
+    const c = Math.cos(rot);
+    const s = Math.sin(rot);
+    const radMax = Math.hypot(l.rx, l.rz) + 0.55;
+    if (l.x - radMax < minX) minX = l.x - radMax;
+    if (l.x + radMax > maxX) maxX = l.x + radMax;
+    if (l.z - radMax < minZ) minZ = l.z - radMax;
+    if (l.z + radMax > maxZ) maxZ = l.z + radMax;
+    return { x: l.x, z: l.z, invRx: 1 / Math.max(0.08, l.rx), invRz: 1 / Math.max(0.08, l.rz), c, s };
+  });
+
+  if (opts.clampBounds) {
+    if (opts.clampBounds.minX !== undefined) minX = Math.max(minX, opts.clampBounds.minX);
+    if (opts.clampBounds.maxX !== undefined) maxX = Math.min(maxX, opts.clampBounds.maxX);
+    if (opts.clampBounds.minZ !== undefined) minZ = Math.max(minZ, opts.clampBounds.minZ);
+    if (opts.clampBounds.maxZ !== undefined) maxZ = Math.min(maxZ, opts.clampBounds.maxZ);
+  }
+
+  const evalField = (x: number, z: number): number => {
+    let f = -Infinity;
+    const k = 0.28;
+    for (let i = 0; i < preLobes.length; i++) {
+      const l = preLobes[i];
+      const dx = x - l.x;
+      const dz = z - l.z;
+      const u = (dx * l.c + dz * l.s) * l.invRx;
+      const v = (-dx * l.s + dz * l.c) * l.invRz;
+      const d = 1.0 - Math.sqrt(u * u + v * v + 1e-6);
+      if (f === -Infinity) {
+        f = d;
+      } else {
+        const h = Math.max(k - Math.abs(f - d), 0.0) / k;
+        f = Math.max(f, d) + h * h * k * 0.25;
+      }
+    }
+    const warp =
+      warpAmp *
+      (0.62 * Math.sin(x * warpFreq + phase) * Math.cos(z * warpFreq * 0.88 - phase * 0.7) +
+        0.38 * Math.sin((x + z) * warpFreq * 1.68 + 1.4 - phase));
+    return f - warp;
+  };
+
+  const stepU = opts.step * 1.15;
+  const stepV = opts.step * 0.88;
+  const cols = Math.max(1, Math.ceil((maxX - minX) / stepU));
+  const rows = Math.max(1, Math.ceil((maxZ - minZ) / stepV));
+  const du = (maxX - minX) / cols;
+  const dv = (maxZ - minZ) / rows;
+  const eps = 0.045;
+
+  for (let row = 0; row < rows; row++) {
+    const stagger = (row & 1) * 0.5 * du;
+    const zBase = minZ + (row + 0.5) * dv;
+    for (let col = 0; col < cols; col++) {
+      const px = minX + ((col + 0.5) * du + stagger) % Math.max(1e-4, maxX - minX) + (rng() - 0.5) * 0.28 * du;
+      const pz = zBase + (rng() - 0.5) * 0.28 * dv;
+
+      const field = evalField(px, pz);
+      if (field <= -0.22) continue;
+
+      const gx = (evalField(px + eps, pz) - evalField(px - eps, pz)) / (2 * eps);
+      const gz = (evalField(px, pz + eps) - evalField(px, pz - eps)) / (2 * eps);
+      const gLen = Math.hypot(gx, gz);
+      let tx = 1.0;
+      let tz = 0.0;
+      if (gLen > 1e-4) {
+        tx = -gz / gLen;
+        tz = gx / gLen;
+      }
+
+      const shimmer = 0.011 * Math.sin(px * 8.5 - pz * 6.5);
+      const seed = (rng() * 255) | 0;
+
+      if (field > 0.14) {
+        // Interior glassy puddle sheet
+        const depthT = clamp01((field - 0.14) / 0.45);
+        const swirl = 0.18 * Math.sin(px * 2.1 + pz * 1.7 + phase) + (rng() - 0.5) * 0.16;
+        const cA = Math.cos(swirl);
+        const sA = Math.sin(swirl);
+        const e1x = tx * cA - tz * sA;
+        const e1z = tx * sA + tz * cA;
+        const sizeVar = 0.94 + rng() * 0.14;
+
+        builder.addFromBasis(
+          px,
+          baseY,
+          pz,
+          0.96,
+          0.86 * du * sizeVar,
+          0.86 * dv * sizeVar,
+          thick,
+          e1x,
+          0,
+          e1z,
+          e1z,
+          0,
+          -e1x,
+          0,
+          1,
+          0,
+          clamp01(waterCol[0] * (1 - 0.18 * depthT) + shimmer),
+          clamp01(waterCol[1] * (1 - 0.14 * depthT) + shimmer * 1.15),
+          clamp01(waterCol[2] * (1 - 0.08 * depthT) + shimmer * 1.3),
+          0.036 + 0.018 * (1 - depthT),
+          0.54,
+          FLAG_REFLECTIVE,
+          seed,
+          0
+        );
+      } else if (field > 0.0) {
+        // Curved shoreline zone: narrow contour-hugging strokes & roughness fade (0.40 -> 0.055)
+        const t = clamp01(field / 0.14);
+        const st = t * t * (3 - 2 * t);
+        const jitterA = (rng() - 0.5) * 0.14;
+        const cA = Math.cos(jitterA);
+        const sA = Math.sin(jitterA);
+        const e1x = tx * cA - tz * sA;
+        const e1z = tx * sA + tz * cA;
+        const scaleS = 0.64 + 0.24 * st;
+
+        builder.addFromBasis(
+          px,
+          dampY + st * (baseY - dampY),
+          pz,
+          0.52 + 0.42 * st,
+          0.88 * du * scaleS,
+          0.66 * dv * scaleS,
+          thick * 0.9,
+          e1x,
+          0,
+          e1z,
+          e1z,
+          0,
+          -e1x,
+          0,
+          1,
+          0,
+          clamp01(dampCol[0] + st * (waterCol[0] - dampCol[0]) + shimmer),
+          clamp01(dampCol[1] + st * (waterCol[1] - dampCol[1]) + shimmer * 1.1),
+          clamp01(dampCol[2] + st * (waterCol[2] - dampCol[2]) + shimmer * 1.2),
+          0.39 - 0.335 * st,
+          0.12 + 0.42 * st,
+          FLAG_REFLECTIVE,
+          seed,
+          0
+        );
+      } else {
+        // Outer damp wet-asphalt ring (non-reflective -> soft dark wet ring blending into street)
+        const u = clamp01((field + 0.22) / 0.22);
+        const su = u * u * (3 - 2 * u);
+        builder.addFromBasis(
+          px,
+          dampY,
+          pz,
+          0.58 * su,
+          0.82 * du * (0.62 + 0.20 * su),
+          0.62 * dv * (0.62 + 0.20 * su),
+          thick * 0.78,
+          tx,
+          0,
+          tz,
+          tz,
+          0,
+          -tx,
+          0,
+          1,
+          0,
+          clamp01(dampCol[0] + shimmer * 0.5),
+          clamp01(dampCol[1] + shimmer * 0.55),
+          clamp01(dampCol[2] + shimmer * 0.65),
+          0.48,
+          0.06,
+          0,
+          seed,
+          0
+        );
+      }
+    }
   }
 }

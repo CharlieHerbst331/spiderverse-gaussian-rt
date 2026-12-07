@@ -2282,11 +2282,13 @@ fn main(
               reflCol += rGlow.rgb * rGlow.a;
             }
 
+            let surfRough = f32(gb.packedMat & 0xffu) / 255.0;
+            let glossyEdge = smoothstep(0.42, 0.08, surfRough);
             let surfMetal = f32((gb.packedMat >> 8u) & 0xffu) / 255.0;
             let f0 = mix(0.16, 0.86, surfMetal);
             let ndotvRefl = max(dot(nr, -rd), 0.0);
             let fresnel = f0 + (1.0 - f0) * pow(1.0 - ndotvRefl, 3.2);
-            let reflWeight = clamp(fresnel * u.camUp.w * 1.25, 0.0, 0.92);
+            let reflWeight = clamp(fresnel * u.camUp.w * 1.25, 0.0, 0.92) * glossyEdge;
             shaded = mix(shaded, reflCol * vec3<f32>(0.90, 0.96, 1.06), reflWeight);
           }
 

@@ -305,6 +305,10 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
+    .showcase-grid.four-col {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
     figure {
       margin: 0;
       background: #0d1424;
@@ -383,6 +387,9 @@
     @media (max-width: 780px) {
       .split-two, .showcase-grid, .showcase-grid.three-col, .media-hero, .contrib-grid {
         grid-template-columns: 1fr;
+      }
+      .showcase-grid.four-col {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
       h1 {
         font-size: 22px;
@@ -610,6 +617,10 @@
         grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
       }
 
+      .showcase-grid.four-col {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+      }
+
       figure {
         background: #ffffff !important;
         border: 1px solid #cbd5e1 !important;
@@ -622,7 +633,7 @@
       }
 
       figure img {
-        max-height: 112px !important;
+        max-height: 105px !important;
         object-fit: cover !important;
       }
 
@@ -780,7 +791,7 @@
       </p>
       <ul>
         <li><strong>Stylized Decomposition:</strong> Direct diffuse (<span class="math-inline">n&middot;l</span>) drives smoothstep-antialiased gouache bands whose shadowed core shifts toward cool indigo instead of black; stochastic area-light shadow visibility <span class="math-inline">V &isin; [0, 1]</span> drives world-space 3D triplanar cross-hatching (single ink lines in penumbra, perpendicular weave in deep umbra) stabilized across distance via ray pixel-footprint scaling; specular highlights drive 3D hexagonal Ben-Day halftone dot radii; grazing edges (<span class="math-inline">|n&middot;v| &lt; &tau;</span>) draw ink contours; and camera focus offsets R/C and B/Y primary rays into CMYK print misregistration instead of smooth Gaussian blur. Four selectable aesthetic presets (<em>Spider-Verse</em>, <em>Arcane Oil</em>, <em>Noir Ink</em>, <em>Watercolor</em>) and a 12 FPS <em>On Twos</em> cadence toggle reuse the exact same transport channels.</li>
-        <li><strong>Ray-Traced Puddle Mirrors, Volumetric God-Rays &amp; 1-Bounce Neon GI:</strong> Rays hitting <code>FLAG_REFLECTIVE</code> surfaces cast secondary perturbed mirror rays through the BVH so neon signs, cross-hatching, and portals reflect in street puddles; volumetric ray marching in <code>volumetric.wgsl</code> slices 3D steam plumes with shadow rays to form stepped comic god-rays; and secondary GI rays sample nearby emissive signs to tint dark ink shadows cyan/magenta.</li>
+        <li><strong>Organic SDF Rain Puddle Mirrors, Volumetric God-Rays &amp; 1-Bounce Neon GI:</strong> Street puddles are synthesized via a domain-warped multi-lobe smooth-min signed distance field (<code>addOrganicPuddleBrushstrokes</code>) with contour-aligned shoreline strokes and a damp asphalt outer halo; rays hitting <code>FLAG_REFLECTIVE</code> primitives spawn secondary perturbed mirror rays attenuated smoothly across shoreline roughness via <code>smoothstep(0.42, 0.08, surfRough)</code> in both WGSL and CUDA so reflections fade organically into wet pavement instead of forming rectangular tile seams. Volumetric ray marching in <code>volumetric.wgsl</code> slices 3D steam plumes with shadow rays to form stepped comic god-rays, and 1-bounce GI rays tint dark ink shadows cyan/magenta.</li>
         <li><strong>Cross-Portal Light Filtering (<em>Noir Rift</em> &amp; <em>Portal</em>):</strong> Primitives carry <code>FLAG_WORLD_B</code> so primary rays crossing the tilted hexagonal aperture (<code>PORTAL_RADIUS = 1.44</code>) invert world visibility cleanly in one BVH without portal-stencil passes. Furthermore, <code>evalCrossPortalBeam</code> traces secondary rays from Dimension B light sources back through the aperture into Dimension A under five interactive optical filters: <code>Full Spill</code>, <code>Chroma Gate</code> (pigment transfer preserving luminance), <code>Ink/Halftone</code> (stylized ink/dots only), <code>God-Rays</code> (shutter cast shadows and volumetric shafts only), and <code>Isolated</code>, plus instant <code>Swap A&harr;B</code>.</li>
       </ul>
 
@@ -834,7 +845,7 @@
           <ul>
             <li><strong>2D "Shower-Door" Swimming &amp; Moir&eacute; Aliasing:</strong> Early screen-space hatch/dot masks slid visibly across geometry during orbit (demonstrated in our middle split-wipe). Locking patterns onto 3D triplanar/brush coordinates and computing exact perspective pixel footprints (<span class="math-inline">footprintDist &middot; 2 tan(&theta;/2) / H</span>) eliminated swimming and distant ink shimmering.</li>
             <li><strong>Over-Dense Volumetric Fog Overdraw:</strong> Coarse overlapping volumetric spheres in deep canyons inflated per-ray integration time and washed out stylized darks with lavender haze. Constraining volumetric emitters to targeted steam plumes kept <code>Vol</code> passes at <strong>2.7 ms</strong> (Noir Rift on L40S) while preserving contrast.</li>
-            <li><strong>Noir Rift Floor Reflection Overwrite &amp; Blowout:</strong> A wide floor puddle originally reflected Sky/World A right over Dimension B's projected shutter shadows. Shifting the puddle left and keeping the right landing zone matte restored crisp Noir slat shadows; taming ACES rim emission and Noir horizon luminance fixed neon blowout inside the portal.</li>
+            <li><strong>Rectangular Puddle Tiles &amp; Noir Rift Floor Reflection Spill:</strong> Rectangular reflective floor decals initially read as flat tiles, and in <em>Noir Rift</em> reflected Sky A over Dimension B's shutter shadows. Replacing rectangular planes with organic multi-lobe SDF puddles (with shader <code>glossyEdge</code> roughness feathering) and keeping Noir's landing zone matte restored natural rain shorelines and crisp louver shadows.</li>
             <li><strong>Modal L40S Cold-Start HTTP 303 &amp; CUDA Fast-Math NaNs:</strong> Cold GPU boots >15 s triggered a CORS-less edge HTTP 303 redirect that broke browser <code>fetch()</code>, while <code>nvcc --use_fast_math</code> risked NaNs at zero bases. Switching health checks to polled <code>redirect: 'manual'</code> wake retries and guarding <code>fmaxf(1e-7f, x)</code> in CUDA <code>powf</code> fixed both.</li>
             <li><strong>8 GB Unified RAM Pressure:</strong> Building JS objects per primitive stalled garbage collection at 120k+ strokes. Flat typed-array in-place SAH partitioning kept 500k primitive GPU footprints at <strong>35.9 MB</strong>.</li>
           </ul>
@@ -858,13 +869,13 @@
       <h2>Results &amp; Visual Showcase <span class="sec-num">Verified Captures &amp; Benchmarks</span></h2>
 
       <div class="todo-box print-only" style="margin-bottom:4px;">
-        <span class="todo-badge">TODO</span><strong>Walkthrough Video &amp; Live Showcase GIF:</strong> Place <code>walkthrough.mp4</code> in <code>docs/videos/</code> (or add YouTube/Drive embed); interactive web version renders looping 11-scene <code>videos/showcase.gif</code>.
+        <span class="todo-badge">TODO</span><strong>Walkthrough Video &amp; Live Showcase GIF:</strong> Place <code>walkthrough.mp4</code> in <code>docs/videos/</code> (or add YouTube/Drive embed); interactive web version renders looping 12-scene <code>videos/showcase.gif</code>.
       </div>
 
       <div class="media-hero no-print">
         <figure>
-          <img src="videos/showcase.gif" alt="Animated showcase cycling through Neon Alley, 3-Way Wipe, Style Vibes, Portal, Noir Rift, Campanile PLY, and Midnight Alley" />
-          <figcaption><strong>Course Showcase Reel (<code>videos/showcase.gif</code>):</strong> 11-scene animated loop across 3-way split comparison, 4 art styles, cross-portal selective light filtering, Modal L40S speedups, and <code>.ply</code> relighting.</figcaption>
+          <img src="videos/showcase.gif" alt="Animated showcase cycling through Neon Alley S-Puddle and God-Rays, 3-Way Wipe, Style Vibes, Portal, Noir Rift, Campanile PLY, and Midnight Alley" />
+          <figcaption><strong>Course Showcase Reel (<code>videos/showcase.gif</code>):</strong> 12-scene animated loop across Neon Alley S-curve rain puddles &amp; god-rays, 3-way split comparison, 4 art styles, cross-portal light filtering, Modal L40S speedups, and <code>.ply</code> relighting.</figcaption>
         </figure>
         <div class="todo-box" style="display:flex;flex-direction:column;justify-content:center;">
           <div><span class="todo-badge">TODO</span><strong>Full Narrated Walkthrough Video Embed</strong></div>
@@ -876,7 +887,7 @@
       <div class="showcase-grid gallery-first">
         <figure>
           <img src="images/hero_neon_alley.png" alt="Hero Neon Alley scene rendered in 3D Spider-Verse Comic style" />
-          <figcaption><strong>Hero Neon Alley (3D Comic + On Twos):</strong> Decomposed gouache bands, 3D surface-locked cross-hatching, cyan/magenta 1-bounce neon GI, wet puddle mirror, and shadow-sliced steam god-rays.</figcaption>
+          <figcaption><strong>Hero Neon Alley (3D Comic + On Twos):</strong> Organic S-curved rain puddle, 3D surface-locked cross-hatching, cyan/magenta 1-bounce neon GI, and shadow-sliced steam god-rays.</figcaption>
         </figure>
         <figure>
           <img src="images/three_way_wipe.png" alt="3-way split-screen wipe comparing photorealistic, naive 2D filter, and 3D Spider-Verse ray tracing" />
@@ -888,30 +899,38 @@
         </figure>
       </div>
 
-      <div class="showcase-grid three-col" style="margin-top:10px;">
+      <div class="showcase-grid four-col" style="margin-top:10px;">
+        <figure>
+          <img src="images/neon_alley_puddle.png" alt="Low-angle closeup of Neon Alley organic S-curved rain puddle reflecting neon signs and objects" />
+          <figcaption><strong>Neon Alley (Organic S-Puddle):</strong> Domain-warped SDF shoreline &amp; roughness feathering trace clean neon and mascot mirror reflections.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/neon_alley_godrays.png" alt="Neon Alley camera angle highlighting overhead fire-escape slats and backlit volumetric steam god-rays" />
+          <figcaption><strong>Neon Alley (Fire-Escape God-Rays):</strong> Overhead iron slats cast crisp shadow bars through rising volumetric steam plumes.</figcaption>
+        </figure>
         <figure>
           <img src="images/noir_rift_slats.png" alt="Noir Rift cross-portal beam projecting Venetian shutter shadows onto Arcane floor" />
-          <figcaption><strong>Noir Rift (Beam &amp; Slats):</strong> 1933 Spider-Noir louver shadows &amp; Ben-Day halftones physically spill from Dimension B onto Arcane flagstones beside the left mirror puddle.</figcaption>
+          <figcaption><strong>Noir Rift (Beam &amp; Slats):</strong> 1933 Spider-Noir louver shadows &amp; halftones physically spill onto Arcane stones beside the left mirror puddle.</figcaption>
         </figure>
         <figure>
           <img src="images/noir_rift_swap.png" alt="Noir Rift with Swap A and B active, turning gallery Noir while Arcane light spills out" />
-          <figcaption><strong>Noir Rift (Swap A&harr;B):</strong> Gallery flips into stark Noir ink while warm Arcane painterly light crosses out through the hexagonal aperture.</figcaption>
+          <figcaption><strong>Noir Rift (Swap A&harr;B):</strong> Gallery flips into stark Noir ink while warm Arcane painterly light crosses out through the hex aperture.</figcaption>
         </figure>
         <figure>
           <img src="images/portal_arcane_sv.png" alt="Dual-dimension hexagonal portal joining Arcane Oil gallery and Spider-Verse cityscape" />
-          <figcaption><strong>Multiverse Portal (Arcane &harr; Spider-Verse):</strong> Dual-world BVH clipping across the hexagonal aperture renders Brooklyn comic skyline &amp; cel shadows inside Arcane reflections (53,267 prims).</figcaption>
+          <figcaption><strong>Multiverse Portal (Arcane &harr; SV):</strong> Dual-world BVH clipping across the hexagonal aperture renders Brooklyn comic skyline inside reflections.</figcaption>
         </figure>
         <figure>
-          <img src="images/noir_rift_l40s.png" alt="Noir Rift running live on Modal NVIDIA L40S in 6.8 ms at 1280x800" />
-          <figcaption><strong>Noir Rift on Modal L40S (6.8 ms, 866.5 M/s):</strong> Parity CUDA <code>sm_89</code> pass streaming at 1280&times;800 with saturated ruby/amber portal rim and left mirror puddle.</figcaption>
+          <img src="images/noir_rift_l40s.png" alt="Noir Rift running live on Modal NVIDIA L40S in 6.9 ms at 1280x800" />
+          <figcaption><strong>Noir Rift L40S (6.9 ms, 867.7 M/s):</strong> Parity CUDA <code>sm_89</code> stream at 1280&times;800 with ruby/amber rim and left curved puddle.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/midnight_alley.png" alt="Midnight Ramen Alley with low-key indigo shadows and sinuous rain puddle reflections" />
+          <figcaption><strong>Midnight Alley (Low-Key S-Puddle):</strong> Sinuous rain puddle reflecting warm ramen lanterns and traffic signals in cool indigo umbra.</figcaption>
         </figure>
         <figure>
           <img src="images/ply_campanile.png" alt="Berkeley Campanile PLY capture relit dynamically in Spider-Verse style with reflection" />
-          <figcaption><strong>Berkeley Campanile <code>.ply</code> Relighting:</strong> Shortest-axis normals + baked highlight stripping enable dynamic area relighting &amp; plinth reflections (40.4 ms WebGPU).</figcaption>
-        </figure>
-        <figure>
-          <img src="images/midnight_alley.png" alt="Midnight Ramen Alley with low-key indigo shadows and puddle reflections" />
-          <figcaption><strong>Midnight Alley + Style Vibes:</strong> Low-key lantern alley with cool indigo umbra contrast (plus runtime <em>Arcane Oil</em>, <em>Noir Ink</em>, and <em>Watercolor</em> presets).</figcaption>
+          <figcaption><strong>Campanile <code>.ply</code> Relighting:</strong> Shortest-axis normals + baked highlight stripping enable dynamic relighting &amp; plinth mirrors.</figcaption>
         </figure>
       </div>
 
@@ -956,7 +975,7 @@
               <tr><td>Neon Alley 250k (L40S)</td><td class="num">236,434 (149,485)</td><td class="num">19.0 MB / 155.6 ms</td><td class="num">4.99 ms</td><td class="num">393.9 M/s</td></tr>
               <tr><td>Neon Alley 500k (L40S)</td><td class="num">454,508 (266,107)</td><td class="num">35.9 MB / 305.3 ms</td><td class="num">5.33 ms</td><td class="num">364.3 M/s</td></tr>
               <tr><td>Noir Rift (WebGPU 960&times;600)</td><td class="num">45,570 (30,013)</td><td class="num">3.6 MB / 44.8 ms</td><td class="num">293.4 ms TS</td><td class="num">6.9 M/s</td></tr>
-              <tr><td>Noir Rift (Modal L40S 1280&times;800)</td><td class="num">45,570 (30,013)</td><td class="num">3.6 MB / 40.0 ms</td><td class="num">6.8 ms TS</td><td class="num">866.5 M/s</td></tr>
+              <tr><td>Noir Rift (Modal L40S 1280&times;800)</td><td class="num">45,539 (30,169)</td><td class="num">3.6 MB / 51.3 ms</td><td class="num">6.9 ms TS</td><td class="num">867.7 M/s</td></tr>
               <tr><td>Multiverse Portal (WebGPU)</td><td class="num">53,267 (35,267)</td><td class="num">4.3 MB / 66.2 ms</td><td class="num">269.5 ms TS</td><td class="num">7.1 M/s</td></tr>
               <tr><td>Midnight Alley (WebGPU)</td><td class="num">67,746 (44,653)</td><td class="num">5.4 MB / 57.8 ms</td><td class="num">287.5 ms TS</td><td class="num">7.0 M/s</td></tr>
               <tr><td>Campanile <code>.ply</code> (WebGPU)</td><td class="num">12,060 (7,991)</td><td class="num">0.8 MB / 17.7 ms</td><td class="num">40.4 ms TS</td><td class="num">30.0 M/s</td></tr>

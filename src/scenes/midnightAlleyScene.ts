@@ -1,12 +1,12 @@
 import {
   FLAG_EMISSIVE,
   FLAG_NO_SHADOW_CAST,
-  FLAG_REFLECTIVE,
   GaussianBufferBuilder,
 } from '../core/gaussian.ts';
 import {
   addBoxBrushstrokes,
   addCylinderBrushstrokes,
+  addOrganicPuddleBrushstrokes,
   addPlaneBrushstrokes,
   addSphereBrushstrokes,
   addVolumetricPlume,
@@ -135,32 +135,25 @@ export function buildMidnightAlleyScene(densityId: DensityPresetId = '60k'): Bui
     },
   });
 
-  // Two glossy dark rainwater puddle sheets capturing lanterns, shoji, and vending machine
-  for (const pud of [
-    { cx: -0.22, cz: -1.15, w: 2.05, h: 3.9, stepMul: 0.92 },
-    { cx: 0.42, cz: -3.95, w: 1.75, h: 2.9, stepMul: 1.0 },
-  ]) {
-    addPlaneBrushstrokes(builder, rng, {
-      center: [pud.cx, 0.012, pud.cz],
-      uDir: [1, 0, 0],
-      vDir: [0, 0, -1],
-      width: pud.w,
-      height: pud.h,
-      step: 0.082 * pud.stepMul * s,
-      aspect: 1.85,
-      thickness: 0.004 * thickScale,
-      overlap: 0.72,
-      opacity: 0.96,
-      roughness: 0.035,
-      metallic: 0.52,
-      flags: FLAG_REFLECTIVE,
-      swirlStrength: 0.03,
-      colorFn: (_u, _v, px, _py, pz) => {
-        const rip = 0.008 * Math.sin(px * 10.0 + pz * 8.0);
-        return [0.032 + rip, 0.044 + rip, 0.084 + rip * 1.2];
-      },
-    });
-  }
+  // Winding organic rainwater puddle with curved shoreline & outer damp wet asphalt ring
+  addOrganicPuddleBrushstrokes(builder, rng, {
+    lobes: [
+      { x: -0.35, z: 0.10, rx: 0.72, rz: 0.92, rot: -0.25 },
+      { x: 0.05, z: -1.15, rx: 0.95, rz: 1.35, rot: 0.18 },
+      { x: -0.45, z: -2.45, rx: 0.78, rz: 0.85, rot: -0.32 },
+      { x: 0.42, z: -3.85, rx: 0.85, rz: 1.25, rot: 0.15 },
+    ],
+    y: 0.012,
+    dampY: 0.0085,
+    step: 0.080 * s,
+    thickness: 0.004 * thickScale,
+    warpAmp: 0.21,
+    warpFreq: 2.55,
+    phase: 0.8,
+    waterColor: [0.032, 0.044, 0.084],
+    dampColor: [0.026, 0.031, 0.054],
+    clampBounds: { minX: -1.68, maxX: 1.68, minZ: -5.4, maxZ: 1.35 },
+  });
 
   // Side Stone Curbs & Cast-Iron Manhole + Steam Grate
   for (const [cx, sign] of [
