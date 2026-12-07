@@ -1,0 +1,17 @@
+{
+  "name": "spiderverse-gaussian-rt",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "verify-bvh": "node --experimental-strip-types scripts/verify_bvh.ts"
+  },
+  "devDependencies": {
+    "@webgpu/types": "^0.1.50",
+    "typescript": "^5.7.0",
+    "vite": "^6.0.0"
+  }
+}

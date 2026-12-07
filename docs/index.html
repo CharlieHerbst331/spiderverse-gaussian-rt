@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ray-Tracing Into the Spider-Verse — CS 184/284A Final Report</title>
+  <style>
+    :root {
+      --bg: #0b101b;
+      --bg-card: #111827;
+      --bg-soft: #161f32;
+      --border: #24324d;
+      --text: #e6edf7;
+      --muted: #9fb0cc;
+      --cyan: #22d3ee;
+      --magenta: #f43f8e;
+      --amber: #f59e0b;
+      --indigo: #818cf8;
+      --todo-bg: rgba(245, 158, 11, 0.12);
+      --todo-border: #f59e0b;
+      --code-bg: #0f172a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(1200px 600px at 12% -5%, rgba(34, 211, 238, 0.12), transparent 60%),
+        radial-gradient(1000px 550px at 88% 4%, rgba(244, 63, 142, 0.10), transparent 62%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.56;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 22px 56px;
+    }
+
+    header.report-header {
+      background: linear-gradient(135deg, rgba(17, 24, 39, 0.96), rgba(15, 23, 42, 0.92));
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--cyan);
+      border-radius: 14px;
+      padding: 24px 26px 20px;
+      margin-bottom: 22px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
+    }
+
+    .course-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.10);
+      border: 1px solid rgba(34, 211, 238, 0.28);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 27px;
+      line-height: 1.22;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      color: #ffffff;
+    }
+
+    .subtitle {
+      margin: 0 0 12px;
+      font-size: 15px;
+      color: var(--muted);
+    }
+
+    .team-row {
+      margin: 0 0 14px;
+      font-size: 14px;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .team-row span {
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .link-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      align-items: center;
+    }
+
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      color: #f8fafc;
+      background: rgba(34, 211, 238, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.38);
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+
+    .nav-pill:hover {
+      background: rgba(34, 211, 238, 0.24);
+      transform: translateY(-1px);
+    }
+
+    .nav-pill.secondary {
+      background: rgba(129, 140, 248, 0.14);
+      border-color: rgba(129, 140, 248, 0.38);
+    }
+
+    .nav-pill.todo-pill {
+      background: var(--todo-bg);
+      border: 1px dashed var(--todo-border);
+      color: #fde68a;
+    }
+
+    section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 19px;
+      font-weight: 750;
+      color: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    h2 .sec-num {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    h3 {
+      margin: 15px 0 6px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #bae6fd;
+    }
+
+    p {
+      margin: 0 0 9px;
+    }
+
+    ul, ol {
+      margin: 4px 0 10px 18px;
+      padding: 0;
+    }
+
+    li {
+      margin-bottom: 4px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.87em;
+      background: var(--code-bg);
+      color: #a5f3fc;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .math-inline {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      color: #f8fafc;
+    }
+
+    .split-two {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .callout {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--cyan);
+      border-radius: 8px;
+      padding: 11px 14px;
+      font-size: 13.5px;
+    }
+
+    .callout.accent-mag {
+      border-left-color: var(--magenta);
+    }
+
+    .todo-box {
+      background: var(--todo-bg);
+      border: 1.5px dashed var(--todo-border);
+      border-radius: 9px;
+      padding: 11px 14px;
+      color: #fef3c7;
+      font-size: 13px;
+    }
+
+    .todo-badge {
+      display: inline-block;
+      background: var(--amber);
+      color: #111827;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-right: 6px;
+      text-transform: uppercase;
+    }
+
+    .diagram-wrap {
+      margin: 12px 0;
+      background: #0d1424;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      overflow-x: auto;
+    }
+
+    .diagram-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .diagram-cap {
+      margin-top: 5px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 12px;
+      font-size: 12.8px;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 6px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #172238;
+      color: #bae6fd;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    td.num, th.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    tr:nth-child(even) td {
+      background: rgba(15, 23, 42, 0.45);
+    }
+
+    .showcase-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .showcase-grid.three-col {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    figure {
+      margin: 0;
+      background: #0d1424;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    figure.wide {
+      grid-column: 1 / -1;
+    }
+
+    figure img {
+      width: 100%;
+      height: auto;
+      display: block;
+      object-fit: cover;
+    }
+
+    figcaption {
+      padding: 7px 10px;
+      font-size: 12px;
+      line-height: 1.38;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    figcaption strong {
+      color: #f1f5f9;
+    }
+
+    .media-hero {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 14px;
+      align-items: stretch;
+      margin-bottom: 14px;
+    }
+
+    .contrib-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .contrib-card {
+      background: var(--todo-bg);
+      border: 1.5px dashed var(--todo-border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 13px;
+    }
+
+    .contrib-card strong {
+      display: block;
+      color: #fde68a;
+      margin-bottom: 3px;
+      font-size: 13.5px;
+    }
+
+    ol.refs {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    ol.refs strong {
+      color: var(--text);
+    }
+
+    .print-only {
+      display: none;
+    }
+
+    @media (max-width: 780px) {
+      .split-two, .showcase-grid, .showcase-grid.three-col, .media-hero, .contrib-grid {
+        grid-template-columns: 1fr;
+      }
+      h1 {
+        font-size: 22px;
+      }
+    }
+
+    /* =====================================================================
+       PRINT TO PDF LAYOUT: Crisp 3-page US Letter academic layout
+       ===================================================================== */
+    @page {
+      size: letter portrait;
+      margin: 0.28in 0.34in;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #111827 !important;
+        font-size: 7.4pt !important;
+        line-height: 1.24 !important;
+      }
+
+      .container {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .print-only {
+        display: block !important;
+      }
+
+      header.report-header {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+        border-top: 2.5px solid #0284c7 !important;
+        border-radius: 5px !important;
+        padding: 6px 10px 5px !important;
+        margin-bottom: 4px !important;
+        box-shadow: none !important;
+      }
+
+      .course-tag {
+        color: #0369a1 !important;
+        background: #e0f2fe !important;
+        border-color: #7dd3fc !important;
+        font-size: 6.5pt !important;
+        padding: 1px 5px !important;
+        margin-bottom: 3px !important;
+      }
+
+      h1 {
+        font-size: 12.2pt !important;
+        color: #0f172a !important;
+        margin-bottom: 2px !important;
+      }
+
+      .subtitle {
+        font-size: 7.5pt !important;
+        color: #475569 !important;
+        margin-bottom: 3px !important;
+      }
+
+      .team-row {
+        font-size: 7.6pt !important;
+        color: #0f172a !important;
+        margin-bottom: 4px !important;
+      }
+
+      .team-row span {
+        color: #475569 !important;
+      }
+
+      .nav-pill {
+        font-size: 6.9pt !important;
+        padding: 1.5px 6px !important;
+        color: #0f172a !important;
+        background: #f1f5f9 !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+
+      .nav-pill.todo-pill {
+        background: #fef3c7 !important;
+        border-color: #d97706 !important;
+        color: #78350f !important;
+      }
+
+      section {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 5px !important;
+        padding: 5px 8px !important;
+        margin-bottom: 4px !important;
+      }
+
+      h2 {
+        font-size: 9.2pt !important;
+        color: #0f172a !important;
+        border-bottom: 1px solid #cbd5e1 !important;
+        padding-bottom: 1.5px !important;
+        margin-bottom: 3.5px !important;
+        break-after: avoid;
+      }
+
+      h2 .sec-num {
+        font-size: 6.5pt !important;
+        color: #0369a1 !important;
+      }
+
+      h3 {
+        font-size: 7.9pt !important;
+        color: #0369a1 !important;
+        margin: 4px 0 2px !important;
+        break-after: avoid;
+      }
+
+      p, li {
+        margin-bottom: 2px !important;
+      }
+
+      ul, ol {
+        margin: 2px 0 4px 15px !important;
+      }
+
+      code {
+        background: #f1f5f9 !important;
+        color: #0f172a !important;
+        border-color: #cbd5e1 !important;
+        font-size: 6.8pt !important;
+        padding: 0 2.5px !important;
+      }
+
+      .math-inline {
+        color: #0f172a !important;
+      }
+
+      .callout {
+        background: #f8fafc !important;
+        border-color: #cbd5e1 !important;
+        border-left-color: #0284c7 !important;
+        padding: 4px 6px !important;
+        font-size: 7.1pt !important;
+      }
+
+      .callout.accent-mag {
+        border-left-color: #db2777 !important;
+      }
+
+      .todo-box, .contrib-card {
+        background: #fffbeb !important;
+        border-color: #d97706 !important;
+        color: #78350f !important;
+        padding: 3px 6px !important;
+        font-size: 6.9pt !important;
+      }
+
+      .contrib-card strong {
+        color: #92400e !important;
+        font-size: 7.2pt !important;
+      }
+
+      .diagram-wrap {
+        background: #0f172a !important;
+        border-color: #334155 !important;
+        padding: 4px !important;
+        margin: 4px 0 !important;
+        break-inside: avoid;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .diagram-wrap svg {
+        max-height: 70px !important;
+      }
+
+      .diagram-cap {
+        font-size: 6.4pt !important;
+        color: #cbd5e1 !important;
+        margin-top: 2px !important;
+      }
+
+      table {
+        font-size: 6.8pt !important;
+        margin: 3px 0 4px !important;
+        break-inside: avoid;
+      }
+
+      th {
+        background: #e2e8f0 !important;
+        color: #0f172a !important;
+        border-color: #cbd5e1 !important;
+        padding: 2px 4px !important;
+        font-size: 6.7pt !important;
+      }
+
+      td {
+        border-color: #cbd5e1 !important;
+        padding: 2px 4px !important;
+        color: #1e293b !important;
+      }
+
+      tr:nth-child(even) td {
+        background: #f8fafc !important;
+      }
+
+      .split-two {
+        gap: 6px !important;
+      }
+
+      .showcase-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 4px !important;
+        margin-top: 4px !important;
+      }
+
+      .showcase-grid.gallery-first {
+        grid-template-columns: 1fr 1fr 1.65fr !important;
+      }
+
+      .showcase-grid.three-col {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      }
+
+      figure {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 3px !important;
+        break-inside: avoid;
+      }
+
+      figure.wide {
+        grid-column: auto !important;
+      }
+
+      figure img {
+        max-height: 112px !important;
+        object-fit: cover !important;
+      }
+
+      .print-bench-row {
+        display: grid !important;
+        grid-template-columns: 0.92fr 1.08fr !important;
+        gap: 6px !important;
+        align-items: start !important;
+      }
+
+      .print-bench-row figure img {
+        max-height: 130px !important;
+        object-fit: contain !important;
+        background: #0f172a !important;
+      }
+
+      figcaption {
+        padding: 2px 4px !important;
+        font-size: 6.1pt !important;
+        line-height: 1.18 !important;
+        color: #334155 !important;
+        border-top-color: #e2e8f0 !important;
+      }
+
+      figcaption strong {
+        color: #0f172a !important;
+      }
+
+      .contrib-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 5px !important;
+      }
+
+      ol.refs {
+        font-size: 6.7pt !important;
+        color: #334155 !important;
+        columns: 2;
+        column-gap: 12px;
+        margin: 2px 0 4px 14px !important;
+      }
+
+      ol.refs strong {
+        color: #0f172a !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- ================================================================
+         HEADER & TOP LINKS
+         ================================================================ -->
+    <header class="report-header">
+      <div class="course-tag">UC Berkeley · CS 184 / 284A Final Project · Fall 2026</div>
+      <h1>Ray-Tracing <em>Into the Spider-Verse</em>: Volumetric 3D Gaussian Brushstrokes &amp; Stylized Light Transport</h1>
+      <p class="subtitle">From-scratch WebGPU (WGSL) and Modal NVIDIA L40S (CUDA) analytic 3D Gaussian ray tracer with 3D surface-locked comic stylization, dual-dimension selective portal optics, and chunk-streamed architectural walkthroughs.</p>
+      <p class="team-row">
+        <span>Team:</span> Carter Capetz · Charlie Herbst · Serdar Akin · Steven Millan-Villegas
+      </p>
+      <div class="link-bar">
+        <a class="nav-pill" href="https://charlieherbst331.github.io/spiderverse-gaussian-rt/">Report Webpage (GitHub Pages)</a>
+        <a class="nav-pill secondary" href="https://github.com/CharlieHerbst331/spiderverse-gaussian-rt">GitHub Repository</a>
+        <a class="nav-pill todo-pill" id="todo-slides" href="#references-contributions">[TODO: Add Presentation Slides Link]</a>
+        <a class="nav-pill todo-pill" id="todo-video" href="#results">[TODO: Add Final Video Link]</a>
+      </div>
+    </header>
+
+    <!-- ================================================================
+         ABSTRACT
+         ================================================================ -->
+    <section id="abstract">
+      <h2>Abstract <span class="sec-num">Summary</span></h2>
+      <p>
+        Rasterized 3D Gaussian Splatting excels at fast novel-view synthesis, yet its screen-space alpha compositing prevents physically accurate secondary rays—such as mirror puddle reflections, soft area-light shadows, volumetric god-rays, and cross-portal lighting—while post-process 2D comic filters introduce temporal "shower-door" swimming across camera motion. We present a 100% from-scratch GPU ray-tracing engine implemented in TypeScript + WebGPU (WGSL) and mirrored in CUDA (<code>sm_89</code>) on Modal NVIDIA L40S GPUs that replaces point-rasterized splats with analytically integrated 3D Gaussian brushstrokes stored in a flat 64-byte primitive / 32-byte dual-root Surface Area Heuristic (SAH) BVH. Rather than quantizing post-lighting RGB, our shader evaluates closed-form 1D Gaussian transmittance via <code>erf</code> and decomposes direct diffuse lighting, jittered area-shadow visibility, specular lobes, and 1-bounce neon emission into surface-locked 3D gouache bands, triplanar cross-hatching, hexagonal Ben-Day halftones, grazing ink outlines, volumetric scattering shafts, and CMYK focal offsets. We demonstrate our renderer across seven environments—including a 3-way split comparison proving zero temporal swimming, real-world camera-calibrated <code>.ply</code> point-cloud relighting, a chunk-streamed 323,639-primitive port of Crytek Sponza with multi-story WASD navigation, and <em>Noir Rift</em>, a dual-dimension hexagonal portal where light and stylization cross between painterly Arcane Oil and 1933 Spider-Noir through five selective optical filters—reaching 364–394 M rays/sec at up to 454,508 primitives and 7.5 ms full-frame GPU kernel time for Sponza on L40S.
+      </p>
+    </section>
+
+    <!-- ================================================================
+         TECHNICAL APPROACH (1 - 2 PAGES)
+         ================================================================ -->
+    <section id="technical-approach">
+      <h2>Technical Approach <span class="sec-num">Architecture &amp; Algorithms</span></h2>
+
+      <h3>1. Starting Point vs. What We Built From Scratch</h3>
+      <div class="split-two">
+        <div class="callout">
+          <strong>Starting Point &amp; External Assets:</strong> Zero starter ray-tracing code and zero third-party 3D/rendering libraries were used (<code>package.json</code> contains only <code>vite</code>, <code>typescript</code>, and <code>@webgpu/types</code>). The only external datasets loaded are the public <strong>Khronos glTF-Sample-Assets Crytek Sponza</strong> triangle mesh/PBR textures (offline converted into brushstrokes) and the synthetic/scanned Berkeley Campanile <code>.ply</code> asset in <code>public/samples/berkeley_campanile.ply</code>.
+        </div>
+        <div class="callout accent-mag">
+          <strong>Built Completely From Scratch:</strong> Packed 64-byte Gaussian buffers (<code>src/core/gaussian.ts</code>), typed-array 16-bin SAH-BVH builder &amp; verifier (<code>src/bvh/sahBvh.ts</code>, <code>scripts/verify_bvh.ts</code>), four WebGPU compute kernels (<code>primary.wgsl</code>, <code>shade.wgsl</code>, <code>volumetric.wgsl</code>, <code>blit.wgsl</code>), matching NVIDIA L40S CUDA backend (<code>scripts/cuda_rt.cu</code>, <code>modal_rt_server.py</code>), <code>.ply</code> &amp; Sponza converters, chunk streamer, 7 scenes, and ablation/benchmark HUD.
+        </div>
+      </div>
+
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 980 124" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pipeline architecture diagram">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee" />
+            </marker>
+          </defs>
+          <rect x="6" y="14" width="175" height="86" rx="8" fill="#162137" stroke="#22d3ee" stroke-width="1.5" />
+          <text x="93" y="34" fill="#22d3ee" font-size="11.5" font-weight="700" text-anchor="middle">1. SCENE &amp; SAH-BVH</text>
+          <text x="93" y="52" fill="#e2e8f0" font-size="10.2" text-anchor="middle">64B Gaussian Primitives</text>
+          <text x="93" y="67" fill="#94a3b8" font-size="9.5" text-anchor="middle">Dual-Root 32B Nodes (16-bin)</text>
+          <text x="93" y="82" fill="#94a3b8" font-size="9.5" text-anchor="middle">Surface + Volumetric Roots</text>
+
+          <line x1="183" y1="57" x2="205" y2="57" stroke="#22d3ee" stroke-width="1.6" marker-end="url(#arr)" />
+
+          <rect x="208" y="14" width="182" height="86" rx="8" fill="#162137" stroke="#38bdf8" stroke-width="1.5" />
+          <text x="299" y="34" fill="#38bdf8" font-size="11.5" font-weight="700" text-anchor="middle">2. PRIMARY KERNEL</text>
+          <text x="299" y="52" fill="#e2e8f0" font-size="10.2" text-anchor="middle">3-Sigma Ellipsoid + erf()</text>
+          <text x="299" y="67" fill="#94a3b8" font-size="9.5" text-anchor="middle">K=16 Hit Buffer, 64-Stack</text>
+          <text x="299" y="82" fill="#94a3b8" font-size="9.5" text-anchor="middle">Portal Crossing -> 32B G-Buf</text>
+
+          <line x1="392" y1="57" x2="414" y2="57" stroke="#22d3ee" stroke-width="1.6" marker-end="url(#arr)" />
+
+          <rect x="417" y="14" width="212" height="86" rx="8" fill="#1d1832" stroke="#f43f8e" stroke-width="1.5" />
+          <text x="523" y="34" fill="#f43f8e" font-size="11.5" font-weight="700" text-anchor="middle">3. DECOMPOSED SHADE</text>
+          <text x="523" y="52" fill="#e2e8f0" font-size="10.2" text-anchor="middle">Area Shadows V -> 3D Hatch</text>
+          <text x="523" y="67" fill="#94a3b8" font-size="9.5" text-anchor="middle">Ben-Day, Gouache, 1-Bounce GI</text>
+          <text x="523" y="82" fill="#94a3b8" font-size="9.5" text-anchor="middle">Puddle Mirror + Portal Filters</text>
+
+          <line x1="631" y1="57" x2="653" y2="57" stroke="#22d3ee" stroke-width="1.6" marker-end="url(#arr)" />
+
+          <rect x="656" y="14" width="166" height="86" rx="8" fill="#162137" stroke="#818cf8" stroke-width="1.5" />
+          <text x="739" y="34" fill="#a5b4fc" font-size="11.5" font-weight="700" text-anchor="middle">4. VOLUMETRIC PASS</text>
+          <text x="739" y="52" fill="#e2e8f0" font-size="10.2" text-anchor="middle">Beer-Lambert Steam Fog</text>
+          <text x="739" y="67" fill="#94a3b8" font-size="9.5" text-anchor="middle">Shadow-Sliced God-Rays</text>
+          <text x="739" y="82" fill="#94a3b8" font-size="9.5" text-anchor="middle">Portal Rim Energy Glow</text>
+
+          <line x1="824" y1="57" x2="846" y2="57" stroke="#22d3ee" stroke-width="1.6" marker-end="url(#arr)" />
+
+          <rect x="849" y="14" width="125" height="86" rx="8" fill="#162137" stroke="#22d3ee" stroke-width="1.5" />
+          <text x="911" y="34" fill="#22d3ee" font-size="11.5" font-weight="700" text-anchor="middle">5. BLIT / TAA</text>
+          <text x="911" y="52" fill="#e2e8f0" font-size="10.2" text-anchor="middle">CMYK Focus DoF</text>
+          <text x="911" y="67" fill="#94a3b8" font-size="9.5" text-anchor="middle">ACES + Naive 2D /</text>
+          <text x="911" y="82" fill="#94a3b8" font-size="9.5" text-anchor="middle">3-Way Wipe Modes</text>
+        </svg>
+        <div class="diagram-cap">Figure 1: Four-stage WebGPU compute pipeline (mirrored identically in CUDA <code>scripts/cuda_rt.cu</code> on Modal L40S) sharing a single 32-byte octahedral G-buffer between passes.</div>
+      </div>
+
+      <h3>2. Memory-Disciplined Gaussian Representation &amp; Dual-Root SAH-BVH</h3>
+      <p>
+        To respect an 8 GB unified-memory Apple M2 laptop budget while scaling cleanly to hundreds of thousands of strokes, every Gaussian brushstroke is tightly packed into <strong>64 bytes (16 floats)</strong>: <code>posOpacity.xyzw</code> (<span class="math-inline">&mu;</span>, <span class="math-inline">&alpha;<sub>0</sub></span>), anisotropic scales (<code>s<sub>x</sub>, s<sub>y</sub>, s<sub>z</sub></code>), a bit-packed 32-bit material word (8-bit roughness, 8-bit metallic, 8-bit flags: <code>FLAG_VOLUMETRIC</code>, <code>FLAG_EMISSIVE</code>, <code>FLAG_REFLECTIVE</code>, <code>FLAG_NO_SHADOW_CAST</code>, <code>FLAG_WORLD_B</code>, <code>FLAG_PORTAL_RIM</code>, and 8-bit deterministic stroke seed), unit quaternion <code>quat</code> encoding rotation <span class="math-inline">R = [e<sub>1</sub>, e<sub>2</sub>, e<sub>3</sub>] &isin; SO(3)</span>, and <code>albedoEmissive</code>. During BVH construction (<code>src/bvh/sahBvh.ts</code>), zero per-primitive JS heap objects are allocated: loose axis-aligned bounds over rotated <span class="math-inline">3&sigma;</span> ellipsoids partition in-place over typed <code>Float32Array</code>/<code>Uint32Array</code> pools using a <strong>16-bin Surface Area Heuristic</strong> (8 bins for small buckets, leaf cap <code>MAX_LEAF_SIZE = 4</code>, hard depth <code>20</code>) into compact <strong>32-byte nodes</strong> under two separate tree roots (opaque/glossy surface strokes vs. diffuse volumetric gas/steam media) so primary surface rays never test sparse steam ellipsoids.
+      </p>
+
+      <h3>3. Closed-Form 1D Ray-Gaussian Integration &amp; Ellipsoid Intersection</h3>
+      <p>
+        For each ray <span class="math-inline">o + t d</span>, primary and shadow kernels transform origin and direction into the primitive's scaled local frame via <span class="math-inline">M<sup>&minus;1</sup> = diag(1/s) R<sup>T</sup></span> (<span class="math-inline">o&#771; = M<sup>&minus;1</sup>(o &minus; &mu;)</span>, <span class="math-inline">d&#771; = M<sup>&minus;1</sup> d</span>) and solve the <span class="math-inline">3&sigma;</span> unit-sphere quadratic <span class="math-inline">&Delta; = b<sup>2</sup> &minus; a(c &minus; 9)</span> where <span class="math-inline">a = d&#771;&middot;d&#771;</span>, <span class="math-inline">b = o&#771;&middot;d&#771;</span>, <span class="math-inline">c = o&#771;&middot;o&#771;</span>. Clamping <span class="math-inline">[t<sub>enter</sub>, t<sub>exit</sub>]</span> yields the peak density point <span class="math-inline">t<sup>*</sup> = &minus;b/a</span>, perpendicular squared Mahalanobis distance <span class="math-inline">d<sub>&perp;</sub><sup>2</sup> = max(0, c &minus; b<sup>2</sup>/a)</span>, and closed-form slab weight <span class="math-inline">F = &frac12;[erf(&radic;(a/2)(t<sub>1</sub>&minus;t<sup>*</sup>)) &minus; erf(&radic;(a/2)(t<sub>0</sub>&minus;t<sup>*</sup>))]</span> via Abramowitz&ndash;Stegun polynomial approximation (Condor et al., 2025). Surface strokes accumulate front-to-back transmittance <span class="math-inline">&alpha; = min(0.99, &alpha;<sub>0</sub> e<sup>&minus;d<sub>&perp;</sub><sup>2</sup>/2</sup> F)</span> inside a per-ray <strong><span class="math-inline">K = 16</span></strong> workgroup-SRAM hit buffer (Moenne-Loccoz et al., 2024) using an explicit 64-entry BVH stack; volumetric media integrate Beer&ndash;Lambert optical depth <span class="math-inline">&tau; = &sigma;<sub>0</sub> e<sup>&minus;d<sub>&perp;</sub><sup>2</sup>/2</sup> &radic;(2&pi;/a) F</span>.
+      </p>
+
+      <h3>4. Decomposed <em>Spider-Verse</em> Light Transport, Secondary Rays &amp; Portal Optics</h3>
+      <p>
+        Rather than summing lighting and post-quantizing RGB, <code>shade.wgsl</code> retains separate physical light-transport channels at <span class="math-inline">p = o + t<sup>*</sup> d</span> using a surface tangent frame derived analytically from the primitive's shortest-scale normal <span class="math-inline">n = &plusmn;e<sub>k</sub></span> and longer stroke axes <span class="math-inline">(t<sub>1</sub>, t<sub>2</sub>)</span> (requiring zero UV unwrapping):
+      </p>
+      <ul>
+        <li><strong>Stylized Decomposition:</strong> Direct diffuse (<span class="math-inline">n&middot;l</span>) drives smoothstep-antialiased gouache bands whose shadowed core shifts toward cool indigo instead of black; stochastic area-light shadow visibility <span class="math-inline">V &isin; [0, 1]</span> drives world-space 3D triplanar cross-hatching (single ink lines in penumbra, perpendicular weave in deep umbra) stabilized across distance via ray pixel-footprint scaling; specular highlights drive 3D hexagonal Ben-Day halftone dot radii; grazing edges (<span class="math-inline">|n&middot;v| &lt; &tau;</span>) draw ink contours; and camera focus offsets R/C and B/Y primary rays into CMYK print misregistration instead of smooth Gaussian blur. Four selectable aesthetic presets (<em>Spider-Verse</em>, <em>Arcane Oil</em>, <em>Noir Ink</em>, <em>Watercolor</em>) and a 12 FPS <em>On Twos</em> cadence toggle reuse the exact same transport channels.</li>
+        <li><strong>Ray-Traced Puddle Mirrors, Volumetric God-Rays &amp; 1-Bounce Neon GI:</strong> Rays hitting <code>FLAG_REFLECTIVE</code> surfaces cast secondary perturbed mirror rays through the BVH so neon signs, cross-hatching, and portals reflect in street puddles; volumetric ray marching in <code>volumetric.wgsl</code> slices 3D steam plumes with shadow rays to form stepped comic god-rays; and secondary GI rays sample nearby emissive signs to tint dark ink shadows cyan/magenta.</li>
+        <li><strong>Cross-Portal Light Filtering (<em>Noir Rift</em> &amp; <em>Portal</em>):</strong> Primitives carry <code>FLAG_WORLD_B</code> so primary rays crossing the tilted hexagonal aperture (<code>PORTAL_RADIUS = 1.44</code>) invert world visibility cleanly in one BVH without portal-stencil passes. Furthermore, <code>evalCrossPortalBeam</code> traces secondary rays from Dimension B light sources back through the aperture into Dimension A under five interactive optical filters: <code>Full Spill</code>, <code>Chroma Gate</code> (pigment transfer preserving luminance), <code>Ink/Halftone</code> (stylized ink/dots only), <code>God-Rays</code> (shutter cast shadows and volumetric shafts only), and <code>Isolated</code>, plus instant <code>Swap A&harr;B</code>.</li>
+      </ul>
+
+      <h3>5. Real-World <code>.ply</code> Relighting, Crytek Sponza Chunk Streaming &amp; Dual WebGPU / L40S Backend</h3>
+      <p>
+        Our binary/ASCII <code>.ply</code> importer (<code>src/scenes/plyLoader.ts</code>) extracts shortest-axis stroke normals and strips baked Spherical Harmonics highlights so static 3DGS captures can be dynamically relit. To render complex real architecture at interactive speed, <code>scripts/build_sponza_world.py</code> converts Khronos Crytek Sponza geometry and PBR textures into <strong>323,639</strong> tangent-aligned Gaussians partitioned into <strong>24 spatial 6m&times;6m chunks</strong>, streamed on demand by <code>WorldChunkManager</code> as the user navigates multi-story corridors via <code>WASD</code>. Alongside local Apple M2 WebGPU, all kernels are mirrored bit-for-bit in CUDA (<code>scripts/cuda_rt.cu</code>) on a serverless Modal NVIDIA L40S container (<code>min_containers=0</code>) streaming live JPEG frames + 32-byte telemetry headers over WebSocket.
+      </p>
+
+      <h3>6. How Our Approach Differs From References &amp; Unique Design Decisions</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Reference Work</th>
+            <th>Original Reference Pipeline</th>
+            <th>Our Adaptation / Divergence &amp; Design Rationale</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>3DGRT</strong> (Moenne-Loccoz et al., 2024)</td>
+            <td>OptiX hardware RT cores + pre-trained Spherical Harmonics radiance without dynamic relighting.</td>
+            <td>Implemented a portable pure-software 16-bin SAH-BVH running in WebGPU &amp; CUDA, replacing baked SH radiance with dynamically relit albedo, shortest-axis normals, area shadows, and secondary puddle mirror rays.</td>
+          </tr>
+          <tr>
+            <td><strong>Volumetric Ray-Traced Gaussians</strong> (Condor et al., 2025)</td>
+            <td>Closed-form 1D <code>erf</code> transmittance for physically photorealistic participating media &amp; fuzz.</td>
+            <td>Adopted their exact analytic slab equation inside our <span class="math-inline">K=16</span> trace, extending both surface strokes and Beer&ndash;Lambert fog to drive quantized gouache bands, cross-hatching, and shadow-sliced god-rays.</td>
+          </tr>
+          <tr>
+            <td><strong>3DGS &amp; Brush-Based 3DGS</strong> (Kerbl et al., 2023; Pandey et al., 2025)</td>
+            <td>Screen-space tile rasterization; view-only alpha sorting prohibits secondary rays and portals.</td>
+            <td>Choosing true ray traversal unlocks reflections, multi-world hexagonal portal clipping, cross-portal Venetian shadow projection, and world-locked procedural halftones free of screen-space swimming.</td>
+          </tr>
+          <tr>
+            <td><strong>Into the Spider-Verse Look</strong> (Dimian et al., Sony Imageworks)</td>
+            <td>Offline Arnold AOV extraction paired with artist-driven Nuke 2D compositing &amp; spline paintovers.</td>
+            <td>Unified stylization directly inside a real-time ray shader using analytic ray-footprint derivatives and 3D tangent-frame procedural inks so camera motion preserves 3D ink lock without offline pre-passes.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ================================================================
+         PROBLEMS & LESSONS LEARNED (PRINT PAGE 2/3 TRANSITION)
+         ================================================================ -->
+    <section id="problems-lessons">
+      <h2>Problems Encountered &amp; Lessons Learned <span class="sec-num">Engineering Iteration</span></h2>
+      <div class="split-two">
+        <div>
+          <h3>Problems We Ran Into &amp; How We Solved Them</h3>
+          <ul>
+            <li><strong>2D "Shower-Door" Swimming &amp; Moir&eacute; Aliasing:</strong> Early screen-space hatch/dot masks slid visibly across geometry during orbit (demonstrated in our middle split-wipe). Locking patterns onto 3D triplanar/brush coordinates and computing exact perspective pixel footprints (<span class="math-inline">footprintDist &middot; 2 tan(&theta;/2) / H</span>) eliminated swimming and distant ink shimmering.</li>
+            <li><strong>Sponza 382 ms Volumetric Stall &amp; Haze:</strong> Initial giant courtyard volumetric spheres forced expensive multi-hit fog integration per pixel (hundreds of ms on Apple M2 WebGPU) and created lavender haze. Removing coarse courtyard spheres cut Sponza's <code>Vol</code> kernel down to <strong>2.2 ms locally</strong> and <strong>0.1 ms on L40S</strong> while clarifying archway silhouettes.</li>
+            <li><strong>Noir Rift Floor Reflection Overwrite &amp; Blowout:</strong> A wide floor puddle originally reflected Sky/World A right over Dimension B's projected shutter shadows. Shifting the puddle left and keeping the right landing zone matte restored crisp Noir slat shadows; taming ACES rim emission and Noir horizon luminance fixed neon blowout inside the portal.</li>
+            <li><strong>Modal L40S Cold-Start HTTP 303 &amp; CUDA Fast-Math NaNs:</strong> Cold GPU boots >15 s triggered a CORS-less edge HTTP 303 redirect that broke browser <code>fetch()</code>, while <code>nvcc --use_fast_math</code> risked NaNs at zero bases. Switching health checks to polled <code>redirect: 'manual'</code> wake retries and guarding <code>fmaxf(1e-7f, x)</code> in CUDA <code>powf</code> fixed both.</li>
+            <li><strong>8 GB Unified RAM Pressure:</strong> Building JS objects per primitive stalled garbage collection at 120k+ strokes. Flat typed-array in-place SAH partitioning kept 500k primitive GPU footprints at <strong>35.9 MB</strong>.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Lessons Learned</h3>
+          <ul>
+            <li><strong>Transport Decomposition Beats Post-Processing:</strong> Separating shadow visibility, diffuse irradiance, specular highlights, and bounce light before stylization makes disparate looks (Spider-Verse comic, Noir ink, Arcane oil, watercolor) emerge naturally from one physically grounded ray tracer.</li>
+            <li><strong>Dual-Backend CPU-to-GPU Math Parity Pays Off:</strong> Maintaining identical 64-byte Gaussian / 32-byte BVH / 256-byte uniform layouts across TypeScript, WGSL, and CUDA let us develop interactively on a laptop WebGPU stack and benchmark 324k&ndash;455k primitives at interactive rates on cloud L40S hardware with identical pixels.</li>
+            <li><strong>Quantitative Inspection Catches Hidden Costs:</strong> Live per-pass GPU timing (<code>Primary + Shade + Vol</code>) plus automated 100-ray brute-force BVH equivalence tests caught traversal regressions and volumetric bottlenecks immediately.</li>
+            <li><strong>Art Direction Requires Optical Restraint:</strong> Stylization shines when contrasting clean negative space against ink detail—shifting shadows toward indigo rather than flat black and keeping glossy vs. matte zones separated made cross-portal lighting immediately readable.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         RESULTS, VIDEO / GIF & VISUAL GALLERY
+         ================================================================ -->
+    <section id="results">
+      <h2>Results &amp; Visual Showcase <span class="sec-num">Verified Captures &amp; Benchmarks</span></h2>
+
+      <div class="todo-box print-only" style="margin-bottom:4px;">
+        <span class="todo-badge">TODO</span><strong>Walkthrough Video &amp; Live Showcase GIF:</strong> Place <code>walkthrough.mp4</code> in <code>docs/videos/</code> (or add YouTube/Drive embed); interactive web version renders looping 11-scene <code>videos/showcase.gif</code>.
+      </div>
+
+      <div class="media-hero no-print">
+        <figure>
+          <img src="videos/showcase.gif" alt="Animated showcase cycling through Neon Alley, 3-Way Wipe, Style Vibes, Noir Rift, Crytek Sponza, Campanile PLY, and Midnight Alley" />
+          <figcaption><strong>Course Showcase Reel (<code>videos/showcase.gif</code>):</strong> 11-scene animated loop across 3-way split comparison, 4 art styles, cross-portal selective light filtering, 323k-splat Crytek Sponza, and <code>.ply</code> relighting.</figcaption>
+        </figure>
+        <div class="todo-box" style="display:flex;flex-direction:column;justify-content:center;">
+          <div><span class="todo-badge">TODO</span><strong>Full Narrated Walkthrough Video Embed</strong></div>
+          <p style="margin-top:6px;">Place recorded <code>walkthrough.mp4</code> in <code>docs/videos/</code> (or replace with a YouTube/Drive embed iframe) and update the top link bar before 11:59 PM PT submission.</p>
+          <p style="margin:0;"><em>Planned runtime:</em> 1:50 (4 team speakers, ~138 WPM). See <code>docs/video_script.md</code>.</p>
+        </div>
+      </div>
+
+      <div class="showcase-grid gallery-first">
+        <figure>
+          <img src="images/hero_neon_alley.png" alt="Hero Neon Alley scene rendered in 3D Spider-Verse Comic style" />
+          <figcaption><strong>Hero Neon Alley (3D Comic + On Twos):</strong> Decomposed gouache bands, 3D surface-locked cross-hatching, cyan/magenta 1-bounce neon GI, wet puddle mirror, and shadow-sliced steam god-rays.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/three_way_wipe.png" alt="3-way split-screen wipe comparing photorealistic, naive 2D filter, and 3D Spider-Verse ray tracing" />
+          <figcaption><strong>3-Way Split Comparison Wipe:</strong> Photorealistic analytic 3DGS (left) vs. naive screen-space filter that swims during motion (center) vs. our 3D world-locked ray-traced comic engine (right).</figcaption>
+        </figure>
+        <figure class="wide">
+          <img src="images/ablation_6panel.png" alt="Six-panel stepwise feature ablation across shader stages" />
+          <figcaption><strong>6-Panel Stepwise Ablation (60k Neon Alley, L40S):</strong> (1) Analytic <code>erf</code> 3DGS &rarr; (2) + Gouache &amp; indigo shadow shift &rarr; (3) + 3D Cross-hatching &rarr; (4) + Ben-Day &amp; ink rims &rarr; (5) + Puddle reflections &amp; god-rays &rarr; (6) + 1-bounce GI &amp; CMYK DoF.</figcaption>
+        </figure>
+      </div>
+
+      <div class="showcase-grid three-col" style="margin-top:10px;">
+        <figure>
+          <img src="images/noir_rift_slats.png" alt="Noir Rift cross-portal beam projecting Venetian shutter shadows onto Arcane floor" />
+          <figcaption><strong>Noir Rift (Beam &amp; Slats):</strong> 1933 Spider-Noir louver shadows &amp; Ben-Day halftones physically spill from Dimension B onto Arcane flagstones beside the left mirror puddle.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/noir_rift_swap.png" alt="Noir Rift with Swap A and B active, turning gallery Noir while Arcane light spills out" />
+          <figcaption><strong>Noir Rift (Swap A&harr;B):</strong> Gallery flips into stark Noir ink while warm Arcane painterly light crosses out through the hexagonal aperture.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/sponza_atrium_l40s.png" alt="Crytek Sponza Atrium rendered on Modal NVIDIA L40S in 7.5 ms at 1280x800" />
+          <figcaption><strong>Crytek Sponza (24/24 Chunks, 323,639 Prims):</strong> Streamed glTF palace courtyard rendered in <strong>7.5 ms</strong> GPU time at 1280&times;800 on Modal L40S.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/sponza_upper_gallery.png" alt="Upper gallery 2nd-floor WASD viewpoint inside Crytek Sponza" />
+          <figcaption><strong>Sponza Upper Gallery (WASD Walk):</strong> Multi-story ground collision keeps walk mode on the 2nd-floor balcony arcade overlooking banners.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/ply_campanile.png" alt="Berkeley Campanile PLY capture relit dynamically in Spider-Verse style with reflection" />
+          <figcaption><strong>Berkeley Campanile <code>.ply</code> Relighting:</strong> Shortest-axis normals + baked highlight stripping enable dynamic area relighting &amp; plinth reflections (40.4 ms WebGPU).</figcaption>
+        </figure>
+        <figure>
+          <img src="images/midnight_alley.png" alt="Midnight Ramen Alley with low-key indigo shadows and puddle reflections" />
+          <figcaption><strong>Midnight Alley + Style Vibes:</strong> Low-key lantern alley with cool indigo umbra contrast (plus runtime <em>Arcane Oil</em>, <em>Noir Ink</em>, and <em>Watercolor</em> presets).</figcaption>
+        </figure>
+      </div>
+
+      <div class="showcase-grid three-col no-print" style="margin-top:10px;">
+        <figure>
+          <img src="images/vibe_arcane.png" alt="Arcane Painterly Oil style preset on Neon Alley" />
+          <figcaption><strong>Vibe Preset: Arcane Oil</strong> — soft 5-band painterly smoothsteps and petrol-teal shadow shifts.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/vibe_noir.png" alt="Noir Ink high-contrast monochrome preset with selective neon accents" />
+          <figcaption><strong>Vibe Preset: Noir Ink</strong> — 3-value ink/chalk monochrome contrast retaining saturated key accents.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/vibe_watercolor.png" alt="Watercolor wet drying-edge pigment wash preset" />
+          <figcaption><strong>Vibe Preset: Watercolor</strong> — Prussian/plum shadow wash with sinusoidal drying-edge pigment bloom.</figcaption>
+        </figure>
+      </div>
+
+      <h3>Quantitative Scaling &amp; Cross-Backend Performance (Observed Telemetry)</h3>
+      <div class="split-two print-bench-row">
+        <div>
+          <figure>
+            <img src="images/benchmark_scaling.png" alt="Chart of ray throughput vs SAH-BVH build latency from 25k to 500k primitives on L40S" />
+            <figcaption><strong>25k&ndash;500k SAH-BVH Scaling (Modal L40S):</strong> Nearly constant ~5.0&ndash;5.3 ms GPU pass across 17&times; primitive growth.</figcaption>
+          </figure>
+        </div>
+        <div>
+          <table>
+            <thead>
+              <tr>
+                <th>Scale / Scene</th>
+                <th class="num">Prims (Nodes)</th>
+                <th class="num">Mem / BVH</th>
+                <th class="num">GPU Pass</th>
+                <th class="num">Rays/s</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Neon Alley 25k (L40S)</td><td class="num">26,998 (17,773)</td><td class="num">2.2 MB / 56.5 ms</td><td class="num">5.31 ms</td><td class="num">380.0 M/s</td></tr>
+              <tr><td>Neon Alley 60k (L40S)</td><td class="num">60,731 (40,139)</td><td class="num">4.9 MB / 77.9 ms</td><td class="num">5.14 ms</td><td class="num">392.8 M/s</td></tr>
+              <tr><td>Neon Alley 120k (L40S)</td><td class="num">118,067 (77,471)</td><td class="num">9.6 MB / 98.8 ms</td><td class="num">5.08 ms</td><td class="num">393.5 M/s</td></tr>
+              <tr><td>Neon Alley 250k (L40S)</td><td class="num">236,434 (149,485)</td><td class="num">19.0 MB / 155.6 ms</td><td class="num">4.99 ms</td><td class="num">393.9 M/s</td></tr>
+              <tr><td>Neon Alley 500k (L40S)</td><td class="num">454,508 (266,107)</td><td class="num">35.9 MB / 305.3 ms</td><td class="num">5.33 ms</td><td class="num">364.3 M/s</td></tr>
+              <tr><td>Noir Rift (WebGPU 960&times;600)</td><td class="num">45,570 (30,013)</td><td class="num">3.6 MB / 44.8 ms</td><td class="num">293.4 ms TS</td><td class="num">6.9 M/s</td></tr>
+              <tr><td>Noir Rift (Modal L40S 1280&times;800)</td><td class="num">45,570 (30,013)</td><td class="num">3.6 MB / 40.0 ms</td><td class="num">6.8 ms TS</td><td class="num">866.5 M/s</td></tr>
+              <tr><td>Sponza 24/24 (WebGPU 960&times;600)</td><td class="num">323,639 (224,461)</td><td class="num">19.7 MB / 294.4 ms</td><td class="num">581.2 ms TS</td><td class="num">2.4 M/s</td></tr>
+              <tr><td>Sponza 24/24 (Modal L40S 1280&times;800)</td><td class="num">323,639 (224,461)</td><td class="num">19.7 MB / 298.6 ms</td><td class="num">7.5 ms TS</td><td class="num">324.0 M/s</td></tr>
+              <tr><td>Campanile <code>.ply</code> (WebGPU)</td><td class="num">12,060 (7,991)</td><td class="num">0.8 MB / 17.7 ms</td><td class="num">40.4 ms TS</td><td class="num">30.0 M/s</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         REFERENCES & TEAM CONTRIBUTIONS
+         ================================================================ -->
+    <section id="references-contributions">
+      <h2>References &amp; Team Contributions <span class="sec-num">Citations &amp; Credits</span></h2>
+
+      <h3>References</h3>
+      <ol class="refs">
+        <li><strong>Condor, J. et al. (SIGGRAPH 2025).</strong> <em>Don't Splat your Gaussians: Volumetric Ray-Traced Primitives for Modeling and Rendering Scattering and Emissive Media.</em> Closed-form 1D <code>erf</code> ray integration formulation.</li>
+        <li><strong>Moenne-Loccoz, N. et al. (SIGGRAPH Asia 2024, NVIDIA).</strong> <em>3D Gaussian Ray Tracing: Fast Tracing of Particle Scenes.</em> <span class="math-inline">K</span>-buffer front-to-back ordered hit accumulation and 3<span class="math-inline">&sigma;</span> bounding representation.</li>
+        <li><strong>Kerbl, B., Kopanas, G., Leimk&uuml;hler, T., &amp; Drettakis, G. (SIGGRAPH 2023).</strong> <em>3D Gaussian Splatting for Real-Time Radiance Field Rendering.</em> Standard <code>.ply</code> parameterization (position, anisotropic log-scales, quaternion, opacity, SH).</li>
+        <li><strong>Pandey, U. et al. (SIGGRAPH 2025).</strong> <em>Painting with 3D Gaussian Splat Brushes.</em> Anisotropic stroke orientation and artist brush framing inspiration.</li>
+        <li><strong>Dimian, D., St. Clair, Y., &amp; Grochola, P. (ACM SIGGRAPH Talks 2019, Sony Pictures Imageworks).</strong> <em>&auml;v&auml;n-g&auml;rd: Designing the Look of Spider-Man: Into the Spider-Verse.</em> Stylization decomposition: offset print halftones, hatching, chromatic print DoF, and On-Twos motion cadence.</li>
+        <li><strong>Abramowitz, M. &amp; Stegun, I. A. (1964).</strong> <em>Handbook of Mathematical Functions</em>, Eq. 7.1.26 (5-term polynomial rational approximation for <code>erf(x)</code>).</li>
+        <li><strong>Khronos Group glTF-Sample-Assets.</strong> <em>Crytek Sponza glTF Mesh &amp; PBR Textures</em> (CC-BY architectural geometry source converted by <code>scripts/build_sponza_world.py</code>).</li>
+      </ol>
+
+      <h3>Contributions From Each Team Member <span class="todo-badge">TODO: Fill Before Submission</span></h3>
+      <div class="contrib-grid">
+        <div class="contrib-card">
+          <strong>Carter Capetz</strong>
+          [TODO: Add specific modules, shaders, scenes, experiments, or presentation deliverables completed by Carter Capetz.]
+        </div>
+        <div class="contrib-card">
+          <strong>Charlie Herbst</strong>
+          [TODO: Add specific modules, shaders, scenes, experiments, or presentation deliverables completed by Charlie Herbst.]
+        </div>
+        <div class="contrib-card">
+          <strong>Serdar Akin</strong>
+          [TODO: Add specific modules, shaders, scenes, experiments, or presentation deliverables completed by Serdar Akin.]
+        </div>
+        <div class="contrib-card">
+          <strong>Steven Millan-Villegas</strong>
+          [TODO: Add specific modules, shaders, scenes, experiments, or presentation deliverables completed by Steven Millan-Villegas.]
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

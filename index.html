@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Spider-Verse Volumetric 3D Gaussian Ray Tracer — CS 184 Showcase</title>
+  </head>
+  <body>
+    <canvas id="gpu-canvas"></canvas>
+    <canvas id="modal-canvas" class="hidden"></canvas>
+    <div id="wipe-overlay" class="wipe-overlay hidden">
+      <div id="wipe-line-1" class="wipe-line" data-handle="1" title="Drag to adjust Photo / Naive 2D split">
+        <div class="wipe-grip">⋮</div>
+      </div>
+      <div id="wipe-line-2" class="wipe-line" data-handle="2" title="Drag to adjust Naive 2D / 3D Spider-Verse split">
+        <div class="wipe-grip">⋮</div>
+      </div>
+      <div id="wipe-label-left" class="wipe-pane-label wipe-left">PHOTOREALISTIC 3DGS</div>
+      <div id="wipe-label-mid" class="wipe-pane-label wipe-mid">NAIVE 2D FILTER (SWIMS)</div>
+      <div id="wipe-label-right" class="wipe-pane-label wipe-right">3D SPIDER-VERSE RT</div>
+    </div>
+    <div id="drop-overlay" class="drop-overlay hidden">Drop 3DGS .ply file to ray-trace &amp; relight in Spider-Verse style</div>
+    <div id="chunk-minimap" class="hud-panel chunk-minimap hidden">
+      <div class="minimap-header">
+        <span id="minimap-title">SPONZA CHUNK STREAM</span>
+        <span id="minimap-meta">0/0</span>
+      </div>
+      <canvas id="minimap-canvas" width="144" height="144"></canvas>
+      <div id="minimap-sub" class="minimap-sub">WASD Walk · Drag Look · F Mode</div>
+    </div>
+    <div id="hud-root"></div>
+
+    <!-- Gate 4: Presentation Mode Compact Dock -->
+    <div id="presentation-dock" class="presentation-dock hidden">
+      <span class="dock-brand">CS 184 · SPIDER-VERSE RT</span>
+      <div id="dock-vibe-row" class="dock-group"></div>
+      <div class="dock-divider"></div>
+      <button id="dock-wipe-btn" class="dock-btn">3-Way Wipe</button>
+      <button id="dock-twos-btn" class="dock-btn">On Twos (12FPS)</button>
+      <button id="dock-backend-btn" class="dock-btn">Use Modal L40S</button>
+      <button id="dock-report-btn" class="dock-btn dock-accent">Report (R)</button>
+      <button id="dock-exit-btn" class="dock-btn">Exit Present (P)</button>
+    </div>
+
+    <!-- Gate 4: CS 184 Final Showcase & Technical Report Modal -->
+    <div id="report-overlay" class="report-overlay hidden">
+      <div class="report-card">
+        <div class="report-header">
+          <div>
+            <h2>Ray-Tracing Into the Spider-Verse: Volumetric 3D Gaussian Stylization</h2>
+            <p class="report-sub">
+              UC Berkeley CS 184 / 284A Final Project Showcase · 100% From-Scratch Typed-Array SAH-BVH + Analytic <code>erf</code> Ray Transport (WebGPU &amp; Modal L40S CUDA)
+            </p>
+          </div>
+          <div class="report-header-actions">
+            <button id="report-present-btn" class="dock-btn">Present Mode (P)</button>
+            <button id="report-close-btn" class="dock-btn dock-accent">Back to Live Demo (Esc)</button>
+          </div>
+        </div>
+
+        <div class="report-arch-grid">
+          <div class="arch-tile">
+            <div class="arch-title">1. Zero-Bloat Core + SAH-BVH</div>
+            <div class="arch-body">64-byte packed Gaussians + 32-byte flat typed-array BVH (32 MB @ 500k prims) traversed with a 64-entry GPU stack.</div>
+          </div>
+          <div class="arch-tile">
+            <div class="arch-title">2. Analytic <code>erf</code> Volume RT</div>
+            <div class="arch-body">Exact 1D Gaussian ray integration (Condor et al., SIGGRAPH 2025) + K=16 sorted hits + jittered area-light shadow rays.</div>
+          </div>
+          <div class="arch-tile">
+            <div class="arch-title">3. Decomposed Comic Transport</div>
+            <div class="arch-body">3D tangent cross-hatching (shadow V), 3D Ben-Day dots (specular), ink Fresnel edges, secondary puddle mirror rays, god-rays &amp; 1-bounce neon GI.</div>
+          </div>
+          <div class="arch-tile">
+            <div class="arch-title">4. Dual Parity Backends</div>
+            <div class="arch-body">Identical 256-byte uniforms driving local Apple M2 WebGPU WGSL compute and cloud NVIDIA L40S CUDA kernels.</div>
+          </div>
+        </div>
+
+        <div class="report-section">
+          <div class="report-section-head">
+            <h3>6-Panel Decomposed Pipeline Ablation (1920 × 940)</h3>
+            <span id="ablation-status" class="report-status">Captures 6 progressive shader stages directly from the active GPU backend.</span>
+          </div>
+          <div class="report-toolbar">
+            <button id="btn-gen-ablation" class="action-btn">Generate 6-Panel Ablation</button>
+            <a id="btn-dl-ablation" class="action-btn disabled" download="spiderverse_ablation_6panel.png">Download Ablation PNG</a>
+          </div>
+          <div id="ablation-preview-wrap" class="report-figure-wrap">
+            <div class="report-placeholder">Click <b>Generate 6-Panel Ablation</b> to render Photo -> +Gouache -> +3D Hatching -> +Ben-Day/Ink -> +Puddle/God-Rays -> Full + 1-Bounce GI &amp; CMYK.</div>
+          </div>
+        </div>
+
+        <div class="report-section">
+          <div class="report-section-head">
+            <h3>25k → 500k Primitive SAH-BVH &amp; Ray-Tracing Scaling Benchmark</h3>
+            <span id="benchmark-status" class="report-status">Measures BVH build time, VRAM footprint, GPU kernel pass time, and M rays/sec across 5 scene scales.</span>
+          </div>
+          <div class="report-toolbar">
+            <button id="btn-run-benchmark" class="action-btn">Run 25k–500k Benchmark</button>
+            <button id="btn-dl-csv" class="action-btn" disabled>Download CSV</button>
+          </div>
+          <div id="benchmark-chart-wrap" class="report-chart-wrap">
+            <div class="report-placeholder">Click <b>Run 25k–500k Benchmark</b> to capture live BVH + kernel metrics across 25k, 60k, 120k, 250k, and 500k Gaussians.</div>
+          </div>
+          <div id="benchmark-table-wrap" class="report-table-wrap"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="error-overlay" class="error-overlay hidden">
+      <div class="error-card">
+        <h2>WebGPU Unavailable</h2>
+        <p id="error-message">
+          This engine requires WebGPU compute shader support (Chrome / Edge / Safari Tech Preview on Apple Silicon or modern desktop GPU).
+        </p>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
